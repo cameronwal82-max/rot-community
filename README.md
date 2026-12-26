@@ -36,7 +36,7 @@ Open http://127.0.0.1:3000.
 
 Leave `DATABASE_URL` empty to use the local PGlite database. Set `SQLITE_PATH=.rot-community.sqlite` to use a local SQLite file for a self-hosted backend. GitHub Pages cannot run SQLite; the Pages site uses the hosted API instead. Set `OWNER_CLAIM_CODE` or `OWNER_ADMIN_CODE` only in your own environment if you need admin sign-in. Do not commit real codes, passwords, or member data.
 
-Opening a movie shows a verified YouTube trailer when the title and year match, or a YouTube search link when no verified trailer exists. The Letterboxd rating comes from the public film page and is labeled unavailable when a real rating cannot be verified. Showtimes show sold-out status when the theater listing says so, and how many members are going when that extra is unlocked.
+Opening a movie shows a verified YouTube trailer when the title and year match, or a YouTube search link when no verified trailer exists. The Letterboxd rating comes from the public film page and is labeled unavailable when a real rating cannot be verified. Showtimes show sold-out status when the theater listing says so. When who's going is unlocked, movie cards, showtimes, Community, members, and My Plans show member names, going or interested, and any seat a member chose to share. Community opens on Who's going. A showing link can open the theater site only to check tickets and seats.
 
 Optional Google Calendar connection needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`. The rest of the site works without them.
 

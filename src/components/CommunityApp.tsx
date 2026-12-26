@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectedAccounts } from "@/components/ConnectedAccounts";
 import { api, apiUrl, appPath, assetUrl, siteUrl } from "@/lib/clientApi";
-import { defaultView, readView, sameView, viewHref, type AppView, type ChatMode, type Tab } from "@/lib/appView";
+import { defaultView, readView, sameView, viewHref, type AppView, type ChatMode, type CommunityFocus, type Tab } from "@/lib/appView";
 import { destinationName, isExternalHref, splitMessageLinks } from "@/lib/externalLink";
 import { prefersReducedMotion, TheaterFx, type FxBurst } from "@/components/TheaterFx";
 import { TicketInbox, TicketRequestCard } from "@/components/TicketDesk";
@@ -71,6 +71,7 @@ type Attendance = {
   profile_id: string;
   status: "going" | "interested";
   display_name: string;
+  seat?: string | null;
 };
 
 type Watched = {
@@ -133,6 +134,44 @@ function Avatar({
   );
 }
 
+function faceFor(members: Profile[], profileId: string, displayName: string) {
+  const member = members.find((item) => item.id === profileId);
+  return {
+    display_name: displayName,
+    first_name: member?.first_name ?? displayName,
+    avatar_emoji: member?.avatar_emoji ?? null,
+    avatar_color: member?.avatar_color ?? AVATAR_COLORS[0],
+  };
+}
+
+function AttendeeFaces({
+  rows,
+  members,
+  limit = 4,
+}: {
+  rows: Attendance[];
+  members: Profile[];
+  limit?: number;
+}) {
+  if (rows.length === 0) return null;
+  const ordered = [...rows].sort((a, b) => Number(a.status !== "going") - Number(b.status !== "going"));
+  const shown = ordered.slice(0, limit);
+  const extra = ordered.length - shown.length;
+  return (
+    <span className="attendee-faces">
+      {shown.map((row) => (
+        <span className={`attendee-face ${row.status}`} key={`${row.profile_id}-${row.showing_id}-${row.status}`}>
+          <Avatar profile={faceFor(members, row.profile_id, row.display_name)} size={22} />
+          <span className="attendee-name">{row.display_name}</span>
+          {row.status === "going" && row.seat ? <span className="attendee-seat">{row.seat}</span> : null}
+          <span className="attendee-status">{row.status === "going" ? "Going" : "Interested"}</span>
+        </span>
+      ))}
+      {extra > 0 ? <span className="attendee-more">+{extra}</span> : null}
+    </span>
+  );
+}
+
 export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [name, setName] = useState("");
@@ -173,6 +212,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [tab, setTab] = useState<Tab>("movies");
   const [chatMode, setChatMode] = useState<ChatMode>("group");
   const [dmWith, setDmWith] = useState("");
+  const [communityFocus, setCommunityFocus] = useState<CommunityFocus>("going");
+  const [seatDraft, setSeatDraft] = useState("");
+  const seatShowing = useRef("");
   const [leavePrompt, setLeavePrompt] = useState<{ href: string; name: string; newTab: boolean } | null>(null);
   const [calendarPrompt, setCalendarPrompt] = useState(false);
   const historyReady = useRef(false);
@@ -345,7 +387,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   }, [group, loadCatalog, loadGroup]);
 
   useEffect(() => {
-    if (!group || tab !== "community") return;
+    if (!group || tab !== "community" || communityFocus !== "chat") return;
     let stop = false;
     const pull = async () => {
       if (chatMode === "dm" && !dmWith) {
@@ -371,7 +413,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       stop = true;
       clearInterval(timer);
     };
-  }, [group, tab, chatMode, dmWith]);
+  }, [group, tab, chatMode, dmWith, communityFocus]);
 
   const calendarShowingId = selectedShowing;
 
@@ -470,6 +512,15 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   }, [activeShowing?.id, group, profile?.id]);
 
   useEffect(() => {
+    if (seatShowing.current === selectedShowing) return;
+    seatShowing.current = selectedShowing;
+    const mine = (group?.attendance ?? []).find(
+      (row) => row.showing_id === selectedShowing && row.profile_id === profile?.id && row.status === "going",
+    );
+    setSeatDraft(mine?.seat ?? "");
+  }, [selectedShowing, group, profile?.id]);
+
+  useEffect(() => {
     if (!burst) return;
     const timer = window.setTimeout(() => setBurst(null), 860);
     return () => window.clearTimeout(timer);
@@ -530,7 +581,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     if (href === now && sameView(view, readView(window.location.search))) return;
     historyIndex.current += 1;
     window.history.pushState({ rot: true, index: historyIndex.current, leave: leavePrompt }, "", href);
-  }, [tab, selectedSlug, selectedShowing, profileId, chatMode, dmWith, showJoin, calendarPrompt, leavePrompt]);
+  }, [tab, selectedSlug, selectedShowing, profileId, chatMode, dmWith, communityFocus, showJoin, calendarPrompt, leavePrompt]);
 
   function replaceView(next: AppView) {
     applyingHistory.current = true;
@@ -559,17 +610,35 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     return (group?.attendance ?? []).filter((row) => row.showing_id === showingId);
   }
 
-  function goingCount(showingId: string) {
-    return peopleFor(showingId).filter((row) => row.status === "going").length;
-  }
-
-  function interestedCount(showingId: string) {
-    return peopleFor(showingId).filter((row) => row.status === "interested").length;
-  }
-
-  function movieGoingCount(movie: Movie) {
+  function moviePeople(movie: Movie) {
     const ids = new Set(movie.showings.map((showing) => showing.id));
-    return (group?.attendance ?? []).filter((row) => ids.has(row.showing_id) && row.status === "going").length;
+    const byPerson = new Map<string, Attendance>();
+    for (const row of group?.attendance ?? []) {
+      if (!ids.has(row.showing_id)) continue;
+      const previous = byPerson.get(row.profile_id);
+      if (!previous || (previous.status === "interested" && row.status === "going")) byPerson.set(row.profile_id, row);
+    }
+    return [...byPerson.values()];
+  }
+
+  function upcomingGoing() {
+    const rows: { movie: Movie; showing: Showing; people: Attendance[] }[] = [];
+    for (const movie of movies) {
+      for (const showing of movie.showings) {
+        if (today && showing.show_date < today) continue;
+        const people = peopleFor(showing.id);
+        if (people.length === 0) continue;
+        rows.push({ movie, showing, people });
+      }
+    }
+    return rows.sort((a, b) => a.showing.start_local.localeCompare(b.showing.start_local));
+  }
+
+  function attendanceLockedHint() {
+    if (!profile) return "Join with a first name, then set a password on Profile, to see who is going.";
+    if (!group) return "Join the community to see who is going.";
+    if (!featureAccess.attendance) return "Set a password on Profile to see who is going.";
+    return "";
   }
 
   function seenBy(movieSlug: string) {
@@ -660,6 +729,19 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     }
   }
 
+  async function setSeat(showingId: string, seat: string) {
+    if (!group) {
+      setShowJoin(true);
+      return;
+    }
+    const data = await api<GroupState>(`/api/groups/${group.group.shareToken}/attendance`, {
+      method: "POST",
+      body: JSON.stringify({ showingId, seat }),
+    });
+    setGroup(data);
+    setStatusNote(seat.trim() ? `Seat ${seat.trim().toUpperCase()} saved.` : "Seat removed.");
+  }
+
   async function setSeen(movieSlug: string, seen: boolean) {
     if (!group) {
       setShowJoin(true);
@@ -746,6 +828,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       member: profileId,
       chat: chatMode,
       withId: dmWith,
+      focus: tab === "community" ? communityFocus : "going",
       dialog: showJoin ? "join" : calendarPrompt ? "calendar" : leavePrompt ? "leave" : "",
     };
   }
@@ -757,6 +840,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setProfileId(view.member);
     setChatMode(view.chat);
     setDmWith(view.withId);
+    setCommunityFocus(view.focus);
     setShowJoin(view.dialog === "join");
     setCalendarPrompt(view.dialog === "calendar");
     if (view.dialog !== "leave") setLeavePrompt(null);
@@ -828,6 +912,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
           ? `${uniqueMovies.length} movies, each listed once. Open a movie to see every showtime.`
           : "Movies are grouped by month, then by week. A film appears in every week it plays. Open it to see every showtime."}
       </p>
+      {attendanceLockedHint() ? <p className="hint">{attendanceLockedHint()}</p> : null}
 
       {selectedMovie ? (
         <div className={`movie-sheet ${activeShowing ? "has-panel" : ""}`}>
@@ -839,7 +924,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
             )}
             <div className="detail-body">
               <button
-                className="ghost sheet-close"
+                className="ghost back-movies"
+                type="button"
                 onClick={() =>
                   stepBack({
                     ...currentView(),
@@ -862,7 +948,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
               <p>{selectedMovie.description}</p>
               <MovieScores movie={selectedMovie} pending={scoresPending} />
               <MovieTrailer movie={selectedMovie} />
-              <p className="hint">{visibleShowings.length} upcoming showtimes. Tap one to open tickets, calendar, and plans.</p>
+              <p className="hint">{visibleShowings.length} upcoming showtimes. Tap one to see who's going.</p>
               {statusNote ? (
                 <p className="status-note" role="status">
                   {statusNote}
@@ -886,27 +972,16 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                             Theater {showing.auditorium ?? "?"}
                             {showing.auditorium === "1" ? " · big theater" : ""}
                             {showing.sold_out ? " · sold out" : ""}
-                            {group && featureAccess.attendance ? ` · ${goingCount(showing.id)} going` : ""}
                           </span>
+                          {group && featureAccess.attendance ? (
+                            <AttendeeFaces rows={peopleFor(showing.id)} members={group.members} limit={3} />
+                          ) : null}
                         </button>
                       ))}
                     </div>
                   </section>
                 ))}
               </div>
-              <button
-                className="ghost"
-                onClick={() =>
-                  stepBack({
-                    ...currentView(),
-                    movie: "",
-                    showing: "",
-                    dialog: "",
-                  })
-                }
-              >
-                Back to movies
-              </button>
             </div>
           </div>
           {activeShowing ? (
@@ -920,21 +995,41 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                   Theater {activeShowing.auditorium ?? "TBA"}
                   {activeShowing.auditorium === "1" ? " · big theater" : ""}
                   {activeShowing.sold_out ? " · sold out" : ""}
-                  {group && featureAccess.attendance ? ` · ${goingCount(activeShowing.id)} going` : ""}
                 </span>
               </div>
                   {group && featureAccess.attendance ? (
                     <div className="people">
-                      <div>
-                        <strong>{goingCount(activeShowing.id)} going</strong>
-                        {interestedCount(activeShowing.id) ? ` · ${interestedCount(activeShowing.id)} interested` : ""}
+                      {peopleFor(activeShowing.id).length === 0 ? (
+                        "No one's marked this showing yet."
+                      ) : (
+                        <AttendeeFaces rows={peopleFor(activeShowing.id)} members={group.members} limit={12} />
+                      )}
+                    </div>
+                  ) : (
+                    <p className="hint">{attendanceLockedHint()}</p>
+                  )}
+                  {profile && featureAccess.attendance && peopleFor(activeShowing.id).some((row) => row.profile_id === profile.id && row.status === "going") ? (
+                    <div className="seat-edit">
+                      <label className="label">
+                        Your seat, optional
+                        <input
+                          value={seatDraft}
+                          onChange={(e) => setSeatDraft(e.target.value)}
+                          placeholder="H12"
+                          maxLength={6}
+                          autoCapitalize="characters"
+                        />
+                      </label>
+                      <div className="seat-actions">
+                        <button className="primary" type="button" onClick={() => void setSeat(activeShowing.id, seatDraft).catch((err) => setError(err.message))}>
+                          Save seat
+                        </button>
+                        {peopleFor(activeShowing.id).some((row) => row.profile_id === profile.id && row.seat) ? (
+                          <button className="ghost" type="button" onClick={() => void setSeat(activeShowing.id, "").catch((err) => setError(err.message))}>
+                            Remove seat
+                          </button>
+                        ) : null}
                       </div>
-                      {peopleFor(activeShowing.id).length === 0 ? "No one's grabbed this showing yet." : null}
-                      {peopleFor(activeShowing.id).map((row) => (
-                        <div key={row.profile_id}>
-                          <strong>{row.display_name}</strong> · {row.status}
-                        </div>
-                      ))}
                     </div>
                   ) : null}
                   {group && featureAccess.seen ? (
@@ -947,13 +1042,13 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                   <div className="action-row">
                     {activeShowing.ticket_url ? (
                       <a
-                        className="ticket-stub"
+                        className="ticket-check"
                         href={activeShowing.ticket_url}
                         target="_blank"
                         rel="noreferrer"
                         onClick={() => playFx("tickets", selectedMovie)}
                       >
-                        🎟️ Get tickets
+                        Check seats and tickets for this showing
                       </a>
                     ) : (
                       <span className="hint">Ticket link coming soon</span>
@@ -977,31 +1072,41 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     ) : null}
                   </div>
                   {group ? (
-                    <label className="label">
-                      Plan this showing
-                      <select
-                        defaultValue=""
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          e.target.value = "";
-                          if (value === "going" || value === "interested") void setAttendance(activeShowing.id, value);
-                          if (value === "join") void setAttendance(activeShowing.id, "going");
-                          if (value === "remove") void setAttendance(activeShowing.id, "");
-                          if (value === "google-direct") void addGoogleEvent();
-                          if (value === "seen") void setSeen(selectedMovie.slug, !iSaw(selectedMovie.slug));
-                        }}
-                      >
-                        <option value="">Going, interested, or seen</option>
-                        {featureAccess.seen ? <option value="seen">{iSaw(selectedMovie.slug) ? "Remove seen mark" : "I've seen this"}</option> : null}
-                        {featureAccess.attendance ? <option value="going">Going</option> : null}
-                        {featureAccess.attendance ? <option value="interested">Interested</option> : null}
-                        {featureAccess.attendance ? <option value="join">Join a friend's showing</option> : null}
-                        {featureAccess.attendance ? <option value="remove">Remove going or interested</option> : null}
-                        {featureAccess.googleCalendar && connections?.googleConnected && connections.calendarId ? (
-                          <option value="google-direct">Add to my Google Calendar</option>
-                        ) : null}
-                      </select>
-                    </label>
+                    <div className="plan-actions">
+                      {featureAccess.attendance ? (
+                        <>
+                          <button
+                            className={peopleFor(activeShowing.id).some((row) => row.profile_id === profile?.id && row.status === "going") ? "primary" : "ghost"}
+                            type="button"
+                            onClick={() => void setAttendance(activeShowing.id, "going").catch((err) => setError(err.message))}
+                          >
+                            Going
+                          </button>
+                          <button
+                            className={peopleFor(activeShowing.id).some((row) => row.profile_id === profile?.id && row.status === "interested") ? "primary" : "ghost"}
+                            type="button"
+                            onClick={() => void setAttendance(activeShowing.id, "interested").catch((err) => setError(err.message))}
+                          >
+                            Interested
+                          </button>
+                          {peopleFor(activeShowing.id).some((row) => row.profile_id === profile?.id) ? (
+                            <button className="ghost" type="button" onClick={() => void setAttendance(activeShowing.id, "").catch((err) => setError(err.message))}>
+                              Remove plan
+                            </button>
+                          ) : null}
+                        </>
+                      ) : null}
+                      {featureAccess.seen ? (
+                        <button className="ghost" type="button" onClick={() => void setSeen(selectedMovie.slug, !iSaw(selectedMovie.slug)).catch((err) => setError(err.message))}>
+                          {iSaw(selectedMovie.slug) ? "Seen" : "Mark seen"}
+                        </button>
+                      ) : null}
+                      {featureAccess.googleCalendar && connections?.googleConnected && connections.calendarId ? (
+                        <button className="ghost" type="button" onClick={() => void addGoogleEvent()}>
+                          Add to my Google Calendar
+                        </button>
+                      ) : null}
+                    </div>
                   ) : (
                     <p className="hint">Add your name to mark going or interested. Tickets and calendar links stay open.</p>
                   )}
@@ -1055,9 +1160,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                 <MovieScores movie={movie} compact />
                 <div className="muted">
                   {movie.rating} · {movie.runtime} min · {movie.showings.length} showtimes
-                  {group && movieGoingCount(movie) ? ` · ${movieGoingCount(movie)} going` : ""}
                   {group && seenBy(movie.slug).length ? " · Seen" : ""}
                 </div>
+                {group && featureAccess.attendance ? <AttendeeFaces rows={moviePeople(movie)} members={group.members} limit={3} /> : null}
               </div>
             </button>
           ))}
@@ -1131,9 +1236,11 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                                     <MovieScores movie={movie} compact />
                                     <div className="muted">
                                       {movie.rating} · {movie.runtime} min · {movie.showings.length} showtimes
-                                      {group && movieGoingCount(movie) ? ` · ${movieGoingCount(movie)} going` : ""}
                                       {group && seenBy(movie.slug).length ? " · Seen" : ""}
                                     </div>
+                                    {group && featureAccess.attendance ? (
+                                      <AttendeeFaces rows={moviePeople(movie)} members={group.members} limit={3} />
+                                    ) : null}
                                   </div>
                                 </button>
                               ))}
@@ -1377,6 +1484,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                   setSelectedSlug("");
                   setSelectedShowing("");
                   setProfileId("");
+                  if (id === "community" && tab !== "community") setCommunityFocus("going");
                 }}
               >
                 {label}
@@ -1408,138 +1516,220 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
 
           {tab === "community" ? (
             <div className="community dash-panel">
+              <div className="focus-switch" role="tablist" aria-label="Community">
+                {(
+                  [
+                    ["going", "Who's going"],
+                    ["chat", "Chat"],
+                    ["members", "Members"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    className={communityFocus === id ? "on" : ""}
+                    aria-selected={communityFocus === id}
+                    onClick={() => {
+                      setCommunityFocus(id);
+                      setProfileId("");
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               {!profile || !group ? (
                 <div className="share-card stack">
-                  <h3>Community chat</h3>
-                  <p className="hint">Join with a first name to open the group chat, members, and recommendations.</p>
+                  <h3>{communityFocus === "going" ? "Who's going" : communityFocus === "members" ? "Members" : "Chat"}</h3>
+                  <p className="hint">Join with a first name, then set a password on Profile, to see who is going, chat, and member plans.</p>
                   <button className="primary" type="button" onClick={() => setShowJoin(true)}>
                     Join with a first name
                   </button>
                 </div>
-              ) : (
-                <>
-                  <div className="share-card stack">
-                    <label className="label">
-                      Conversation
-                      <select
-                        value={chatMode === "dm" ? dmWith || "dm" : "group"}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          if (value === "group") {
-                            setChatMode("group");
-                            setDmWith("");
-                          } else if (value === "dm") {
-                            setChatMode("dm");
-                            setDmWith("");
-                          } else {
-                            setChatMode("dm");
-                            setDmWith(value);
-                          }
-                        }}
-                      >
-                        <option value="group">Group chat</option>
-                        <option value="dm">Direct messages</option>
-                        {group.members
-                          .filter((member) => member.id !== profile.id)
-                          .map((member) => (
-                            <option key={member.id} value={member.id}>
-                              {member.display_name}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    {!featureAccess.messages ? (
-                      passwordCard
-                    ) : (
-                      <>
-                        {chatMode === "dm" && !dmWith ? <p className="hint">Choose a member to open a direct message.</p> : null}
-                        {chatError ? <p className="error">{chatError}</p> : null}
-                        <div className="messages">
-                          {messages.map((message) => (
-                            <div className="message" key={message.id}>
-                              <div>
-                                <Avatar profile={message} />
-                                <strong>{message.display_name}</strong>
-                              </div>
-                              <MessageBody body={message.body} />
-                            </div>
-                          ))}
-                        </div>
-                        {chatMode === "group" || dmWith ? (
-                          <div className="composer">
-                            <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message" />
-                            <button className="primary" onClick={() => void sendMessage()}>
-                              Send
+              ) : communityFocus === "going" ? (
+                <div className="stack">
+                  {!featureAccess.attendance ? (
+                    passwordCard
+                  ) : upcomingGoing().length === 0 ? (
+                    <p className="hint">Nobody has marked an upcoming showing yet. Open a movie and mark a showtime as going.</p>
+                  ) : (
+                    upcomingGoing().map(({ movie, showing, people }) => {
+                      const mine = people.find((row) => row.profile_id === profile.id);
+                      return (
+                        <article className="going-card" key={showing.id}>
+                          <button
+                            className="going-open"
+                            type="button"
+                            onClick={() => {
+                              setTab("movies");
+                              setSelectedSlug(movie.slug);
+                              setSelectedShowing(showing.id);
+                            }}
+                          >
+                            <strong>{displayTitle(movie.title)}</strong>
+                            <span className="muted">
+                              {formatDay(showing.show_date)} · {showing.time_label} · Theater {showing.auditorium ?? "TBA"}
+                              {showing.sold_out ? " · sold out" : ""}
+                            </span>
+                          </button>
+                          <AttendeeFaces rows={people} members={group.members} limit={8} />
+                          {mine?.status === "going" ? (
+                            <p className="hint">You're going{mine.seat ? ` · seat ${mine.seat}` : ""}.</p>
+                          ) : (
+                            <button className="primary" type="button" onClick={() => void setAttendance(showing.id, "going").catch((err) => setError(err.message))}>
+                              Join this showing
                             </button>
-                          </div>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-
-                  {viewedMember ? (
-                    <div className="profile-card">
-                      <button className="ghost" type="button" onClick={() => stepBack({ ...currentView(), member: "" })}>
-                        Back to members
-                      </button>
-                      <div className="profile-hero">
-                        <Avatar profile={viewedMember} size={56} />
-                        <div>
-                          <h3>{viewedMember.display_name}</h3>
-                          {viewedMember.favorite_genre ? <p className="hint">Favorite genre · {viewedMember.favorite_genre}</p> : null}
-                          {viewedMember.bio ? <p className="hint">{viewedMember.bio}</p> : null}
-                          {viewedMember.letterboxd_username ? (
-                            <p className="hint">
-                              <a href={`https://letterboxd.com/${viewedMember.letterboxd_username}/`} target="_blank" rel="noreferrer">
-                                Letterboxd profile
-                              </a>
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                      {viewedMember.id !== profile.id ? (
+                          )}
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              ) : communityFocus === "chat" ? (
+                <div className="share-card stack">
+                  <div className="chat-people" role="list">
+                    <button
+                      className={chatMode === "group" ? "on" : ""}
+                      type="button"
+                      onClick={() => {
+                        setChatMode("group");
+                        setDmWith("");
+                      }}
+                    >
+                      Group chat
+                    </button>
+                    {group.members
+                      .filter((member) => member.id !== profile.id)
+                      .map((member) => (
                         <button
-                          className="primary"
+                          key={member.id}
+                          className={chatMode === "dm" && dmWith === member.id ? "on" : ""}
                           type="button"
                           onClick={() => {
-                            setProfileId("");
                             setChatMode("dm");
-                            setDmWith(viewedMember.id);
+                            setDmWith(member.id);
                           }}
                         >
-                          Message {viewedMember.display_name}
+                          <Avatar profile={member} size={22} />
+                          {member.display_name}
                         </button>
-                      ) : null}
-                      <p className="hint">
-                        {(group.watched ?? []).filter((row) => row.profile_id === viewedMember.id).length
-                          ? `Seen: ${(group.watched ?? [])
-                              .filter((row) => row.profile_id === viewedMember.id)
-                              .map((row) => displayTitle(movies.find((movie) => movie.slug === row.movie_slug)?.title ?? row.movie_slug))
-                              .join(", ")}`
-                          : "No movies marked seen yet."}
-                      </p>
-                      {plansFor(viewedMember.id).map((row) => (
-                        <div className="plan-row" key={row.showing_id}>
-                          <strong>{displayTitle(row.movie.title)}</strong>
-                          <div className="muted">
-                            {formatDay(row.showing.show_date)} · {row.showing.time_label} · {row.status}
-                          </div>
-                        </div>
                       ))}
-                    </div>
+                  </div>
+                  {!featureAccess.messages ? (
+                    passwordCard
                   ) : (
-                    <div className="member-grid">
-                      {group.members.map((member) => (
-                        <button key={member.id} className="member-card" type="button" onClick={() => setProfileId(member.id)}>
-                          <Avatar profile={member} size={42} />
-                          <strong>{member.display_name}</strong>
-                          <span className="muted">{member.favorite_genre || "Member"}</span>
-                          <span className="muted">{plansFor(member.id).filter((row) => row.status === "going").length} going</span>
-                        </button>
-                      ))}
-                    </div>
+                    <>
+                      {chatError ? <p className="error">{chatError}</p> : null}
+                      <div className="messages">
+                        {messages.map((message) => (
+                          <div className="message" key={message.id}>
+                            <div>
+                              <Avatar profile={message} />
+                              <strong>{message.display_name}</strong>
+                            </div>
+                            <MessageBody body={message.body} />
+                          </div>
+                        ))}
+                      </div>
+                      {chatMode === "group" || dmWith ? (
+                        <div className="composer">
+                          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message" />
+                          <button className="primary" onClick={() => void sendMessage()}>
+                            Send
+                          </button>
+                        </div>
+                      ) : null}
+                    </>
                   )}
-
+                </div>
+              ) : viewedMember ? (
+                <div className="profile-card">
+                  <button className="ghost" type="button" onClick={() => stepBack({ ...currentView(), member: "" })}>
+                    Back to members
+                  </button>
+                  <div className="profile-hero">
+                    <Avatar profile={viewedMember} size={56} />
+                    <div>
+                      <h3>{viewedMember.display_name}</h3>
+                      {viewedMember.favorite_genre ? <p className="hint">Favorite genre · {viewedMember.favorite_genre}</p> : null}
+                      {viewedMember.bio ? <p className="hint">{viewedMember.bio}</p> : null}
+                      {viewedMember.letterboxd_username ? (
+                        <p className="hint">
+                          <a href={`https://letterboxd.com/${viewedMember.letterboxd_username}/`} target="_blank" rel="noreferrer">
+                            Letterboxd profile
+                          </a>
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                  {viewedMember.id !== profile.id ? (
+                    <button
+                      className="primary"
+                      type="button"
+                      onClick={() => {
+                        setProfileId("");
+                        setCommunityFocus("chat");
+                        setChatMode("dm");
+                        setDmWith(viewedMember.id);
+                      }}
+                    >
+                      Message {viewedMember.display_name}
+                    </button>
+                  ) : null}
+                  <p className="hint">
+                    {(group.watched ?? []).filter((row) => row.profile_id === viewedMember.id).length
+                      ? `Seen: ${(group.watched ?? [])
+                          .filter((row) => row.profile_id === viewedMember.id)
+                          .map((row) => displayTitle(movies.find((movie) => movie.slug === row.movie_slug)?.title ?? row.movie_slug))
+                          .join(", ")}`
+                      : "No movies marked seen yet."}
+                  </p>
+                  {!featureAccess.attendance ? <p className="hint">{attendanceLockedHint()}</p> : null}
+                  {plansFor(viewedMember.id).map((row) => (
+                    <div className="plan-row" key={row.showing_id}>
+                      <strong>{displayTitle(row.movie.title)}</strong>
+                      <div className="muted">
+                        {formatDay(row.showing.show_date)} · {row.showing.time_label} · {row.status === "going" ? "Going" : "Interested"}
+                        {row.status === "going" && row.seat ? ` · seat ${row.seat}` : ""}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div className="member-grid">
+                    {group.members.map((member) => (
+                      <button
+                        key={member.id}
+                        className="member-card"
+                        type="button"
+                        onClick={() => {
+                          setCommunityFocus("members");
+                          setProfileId(member.id);
+                        }}
+                      >
+                        <Avatar profile={member} size={42} />
+                        <strong>{member.display_name}</strong>
+                        {featureAccess.attendance ? (
+                          plansFor(member.id)
+                            .filter((row) => !today || row.showing.show_date >= today)
+                            .slice(0, 3)
+                            .map((row) => (
+                              <span className="muted" key={row.showing_id}>
+                                {displayTitle(row.movie.title)} · {formatDay(row.showing.show_date)} · {row.status === "going" ? "Going" : "Interested"}
+                                {row.status === "going" && row.seat ? ` · ${row.seat}` : ""}
+                              </span>
+                            ))
+                        ) : (
+                          <span className="muted">{attendanceLockedHint()}</span>
+                        )}
+                        {featureAccess.attendance && plansFor(member.id).filter((row) => !today || row.showing.show_date >= today).length === 0 ? (
+                          <span className="muted">No upcoming movies yet</span>
+                        ) : null}
+                      </button>
+                    ))}
+                  </div>
                   <div className="share-card picks-shelf">
                     <p className="eyebrow">Recommendations</p>
                     {!featureAccess.recommendations ? (
@@ -1624,8 +1814,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                       <strong>{displayTitle(row.movie.title)}</strong>
                       <div className="muted">
                         {formatDay(row.showing.show_date)} · {row.showing.time_label} · Theater {row.showing.auditorium ?? "TBA"}
-                        {row.showing.sold_out ? " · sold out" : ""} · {row.status}
+                        {row.showing.sold_out ? " · sold out" : ""} · {row.status === "going" ? "Going" : "Interested"}
+                        {row.status === "going" && row.seat ? ` · seat ${row.seat}` : ""}
                       </div>
+                      {featureAccess.attendance ? <AttendeeFaces rows={peopleFor(row.showing_id)} members={group.members} limit={4} /> : null}
                     </button>
                   ))}
                   <h3>Seen</h3>
@@ -1859,6 +2051,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                 setSelectedSlug("");
                 setSelectedShowing("");
                 setProfileId("");
+                if (id === "community" && tab !== "community") setCommunityFocus("going");
               }}
             >
               {label}
