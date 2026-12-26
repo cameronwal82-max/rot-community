@@ -1,0 +1,81 @@
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+
+const root = process.cwd();
+const apiDir = path.join(root, "src/app/api");
+const apiHold = path.join(root, ".pages-api-hold");
+const groupDir = path.join(root, "src/app/g/[token]");
+const groupHold = path.join(root, ".pages-group-hold");
+const middleware = path.join(root, "src/middleware.ts");
+const middlewareHold = path.join(root, ".pages-middleware-hold.ts");
+const sharePage = path.join(root, "src/app/g/page.tsx");
+
+function restore() {
+  if (existsSync(apiHold) && !existsSync(apiDir)) renameSync(apiHold, apiDir);
+  if (existsSync(groupHold) && !existsSync(groupDir)) renameSync(groupHold, groupDir);
+  if (existsSync(middlewareHold) && !existsSync(middleware)) renameSync(middlewareHold, middleware);
+  if (existsSync(sharePage)) rmSync(sharePage);
+}
+
+restore();
+
+try {
+  if (existsSync(apiDir)) renameSync(apiDir, apiHold);
+  if (existsSync(groupDir)) renameSync(groupDir, groupHold);
+  if (existsSync(middleware)) renameSync(middleware, middlewareHold);
+  writeFileSync(
+    sharePage,
+    `import { Suspense } from "react";
+import { SharePage } from "./SharePage";
+
+export default function Page() {
+  return (
+    <Suspense fallback={<p>Opening ROT Community…</p>}>
+      <SharePage />
+    </Suspense>
+  );
+}
+`,
+  );
+
+  const result = spawnSync("npx", ["next", "build"], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      GITHUB_PAGES: "1",
+      NEXT_PUBLIC_BASE_PATH: "/rot-community",
+      NEXT_PUBLIC_API_BASE: process.env.NEXT_PUBLIC_API_BASE || "https://rot-community.apps.grok.bot",
+    },
+  });
+  if (result.status !== 0) process.exit(result.status ?? 1);
+
+  const out = path.join(root, "out");
+  writeFileSync(path.join(out, ".nojekyll"), "");
+  writeFileSync(
+    path.join(out, "404.html"),
+    `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ROT Community</title>
+    <script>
+      const base = "/rot-community";
+      const path = location.pathname;
+      const share = path.match(/\\/g\\/([^/]+)\\/?$/);
+      if (share) location.replace(base + "/g/?token=" + encodeURIComponent(share[1]));
+      else location.replace(base + "/");
+    </script>
+  </head>
+  <body>
+    <p>Opening ROT Community…</p>
+  </body>
+</html>
+`,
+  );
+  mkdirSync(path.join(root, "pages-dist"), { recursive: true });
+  rmSync(path.join(root, "pages-dist"), { recursive: true, force: true });
+  cpSync(out, path.join(root, "pages-dist"), { recursive: true });
+} finally {
+  restore();
+}
