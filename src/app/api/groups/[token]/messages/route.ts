@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { ensureDefaultGroup } from "@/lib/defaultGroup";
 import { canUseFeature } from "@/lib/features";
 import { requireMember } from "@/lib/groups";
 import { assertSameOrigin, bad, json, rateLimit } from "@/lib/http";
@@ -27,6 +28,7 @@ async function memberIds(groupId: string): Promise<Set<string>> {
 export async function GET(request: Request, context: { params: Promise<{ token: string }> }) {
   const profile = await currentProfile();
   const { token } = await context.params;
+  if (profile) await ensureDefaultGroup();
   const group = await requireMember(token, profile);
   if (!group || !profile) return bad("Join this group first", 403);
   if (!(await canUseFeature(profile, "messages"))) return bad("Set a password to use messages", 403);
@@ -68,6 +70,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
   if (blocked) return blocked;
   const profile = await currentProfile();
   const { token } = await context.params;
+  if (profile) await ensureDefaultGroup();
   const group = await requireMember(token, profile);
   if (!group || !profile) return bad("Join this group first", 403);
   if (!(await canUseFeature(profile, "messages"))) return bad("Set a password to use messages", 403);

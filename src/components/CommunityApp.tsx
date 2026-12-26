@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectedAccounts } from "@/components/ConnectedAccounts";
-import { api, apiUrl, appPath, assetUrl } from "@/lib/clientApi";
+import { api, apiUrl, appPath, assetUrl, siteUrl } from "@/lib/clientApi";
 import { prefersReducedMotion, TheaterFx, type FxBurst } from "@/components/TheaterFx";
 import { TicketInbox, TicketRequestCard } from "@/components/TicketDesk";
 import { APP_ABOUT, APP_NAME, APP_SUBTITLE, AVATAR_COLORS, AVATAR_EMOJI, GENRES, NOTICE } from "@/lib/constants";
@@ -181,6 +181,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [openWeeks, setOpenWeeks] = useState<Record<string, boolean>>({});
   const [month, setMonth] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [chatError, setChatError] = useState("");
+  const [scoresPending, setScoresPending] = useState(false);
   const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileId, setProfileId] = useState("");
@@ -195,27 +197,46 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
 
   const selectedMovie = movies.find((movie) => movie.slug === selectedSlug) ?? null;
   useEffect(() => {
-    if (!selectedSlug) return;
+    if (!selectedSlug) {
+      setScoresPending(false);
+      return;
+    }
     let cancelled = false;
-    void api<{
-      slug: string;
-      trailer_url: string | null;
-      trailer_title: string | null;
-      trailer_search_url: string | null;
-      rt_score: number | null;
-      rt_url: string | null;
-      lb_score: number | null;
-      lb_url: string | null;
-      letterboxd_url: string | null;
-      release_year: number | null;
-    }>(`/api/media?slug=${encodeURIComponent(selectedSlug)}`)
-      .then((media) => {
-        if (cancelled) return;
-        setMovies((current) => current.map((movie) => (movie.slug === media.slug ? { ...movie, ...media } : movie)));
-      })
-      .catch(() => undefined);
+    let timer = 0;
+    let tries = 0;
+    const loadMedia = () => {
+      setScoresPending(true);
+      void api<{
+        slug: string;
+        trailer_url: string | null;
+        trailer_title: string | null;
+        trailer_search_url: string | null;
+        rt_score: number | null;
+        rt_url: string | null;
+        lb_score: number | null;
+        lb_url: string | null;
+        letterboxd_url: string | null;
+        release_year: number | null;
+      }>(`/api/media?slug=${encodeURIComponent(selectedSlug)}`)
+        .then((media) => {
+          if (cancelled) return;
+          setMovies((current) => current.map((movie) => (movie.slug === media.slug ? { ...movie, ...media } : movie)));
+          const missing = media.rt_score == null || media.lb_score == null;
+          if (missing && tries < 4) {
+            tries += 1;
+            timer = window.setTimeout(loadMedia, 1500);
+            return;
+          }
+          setScoresPending(false);
+        })
+        .catch(() => {
+          if (!cancelled) setScoresPending(false);
+        });
+    };
+    loadMedia();
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [selectedSlug]);
   const dates = useMemo(
@@ -224,11 +245,27 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   );
   const months = useMemo(() => [...new Set(dates.map((date) => date.slice(0, 7)))], [dates]);
   const activeToken = shareToken || communityToken;
-  const shareUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const shareUrl = siteUrl();
 
   const loadCatalog = useCallback(async () => {
     const data = await api<{ movies: Movie[]; today: string }>("/api/catalog");
-    setMovies(data.movies);
+    setMovies((current) =>
+      data.movies.map((movie) => {
+        const previous = current.find((item) => item.slug === movie.slug);
+        if (!previous) return movie;
+        return {
+          ...movie,
+          trailer_url: movie.trailer_url ?? previous.trailer_url,
+          trailer_title: movie.trailer_title ?? previous.trailer_title,
+          trailer_search_url: movie.trailer_search_url ?? previous.trailer_search_url,
+          rt_score: movie.rt_score ?? previous.rt_score,
+          rt_url: movie.rt_url ?? previous.rt_url,
+          lb_score: movie.lb_score ?? previous.lb_score,
+          lb_url: movie.lb_url ?? previous.lb_url,
+          letterboxd_url: movie.letterboxd_url ?? previous.letterboxd_url,
+        };
+      }),
+    );
     setToday(data.today);
     setMonth((current) => current || data.today.slice(0, 7));
   }, []);
@@ -314,10 +351,19 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       }
       const query = channel === "dm" ? `?with=${encodeURIComponent(dmWith)}` : "";
       const data = await api<{ messages: Message[] }>(`/api/groups/${group.group.shareToken}/messages${query}`);
-      if (!stop) setMessages(data.messages);
+      if (!stop) {
+        setMessages(data.messages);
+        setChatError("");
+      }
     };
-    void pull().catch(() => undefined);
-    const timer = setInterval(() => void pull().catch(() => undefined), 3000);
+    void pull().catch((err) => {
+      if (!stop) setChatError(err instanceof Error ? err.message : "Could not load messages");
+    });
+    const timer = setInterval(() => {
+      void pull().catch((err) => {
+        if (!stop) setChatError(err instanceof Error ? err.message : "Could not load messages");
+      });
+    }, 3000);
     return () => {
       stop = true;
       clearInterval(timer);
@@ -389,7 +435,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       .filter((movie) => filteredShowings(movie).length > 0)
       .sort((a, b) => displayTitle(a.title).localeCompare(displayTitle(b.title)));
   }, [movies, movieFilter, dateFilter, theaterFilter]);
-  const activeShowing = visibleShowings.find((showing) => showing.id === selectedShowing) ?? null;
+  const activeShowing = selectedSlug ? visibleShowings.find((showing) => showing.id === selectedShowing) ?? null : null;
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelPad, setPanelPad] = useState(0);
 
@@ -588,14 +634,19 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
 
   async function sendMessage() {
     if (!group || !draft.trim()) return;
-    await api(`/api/groups/${group.group.shareToken}/messages`, {
-      method: "POST",
-      body: JSON.stringify({ body: draft, recipientId: channel === "dm" ? dmWith : null }),
-    });
-    setDraft("");
-    const query = channel === "dm" && dmWith ? `?with=${encodeURIComponent(dmWith)}` : "";
-    const data = await api<{ messages: Message[] }>(`/api/groups/${group.group.shareToken}/messages${query}`);
-    setMessages(data.messages);
+    try {
+      await api(`/api/groups/${group.group.shareToken}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ body: draft, recipientId: channel === "dm" ? dmWith : null }),
+      });
+      setDraft("");
+      const query = channel === "dm" && dmWith ? `?with=${encodeURIComponent(dmWith)}` : "";
+      const data = await api<{ messages: Message[] }>(`/api/groups/${group.group.shareToken}/messages${query}`);
+      setMessages(data.messages);
+      setChatError("");
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : "Could not send the message");
+    }
   }
 
   async function copyShare() {
@@ -699,7 +750,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                 {selectedMovie.rating ?? "NR"} · {selectedMovie.runtime ?? "?"} min
               </p>
               <p>{selectedMovie.description}</p>
-              <MovieScores movie={selectedMovie} />
+              <MovieScores movie={selectedMovie} pending={scoresPending} />
               <MovieTrailer movie={selectedMovie} />
               <p className="hint">{visibleShowings.length} upcoming showtimes. Tap one to open tickets, calendar, and plans.</p>
               {statusNote ? (
@@ -824,7 +875,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         {featureAccess.attendance ? <option value="going">Going</option> : null}
                         {featureAccess.attendance ? <option value="interested">Interested</option> : null}
                         {featureAccess.attendance ? <option value="join">Join a friend's showing</option> : null}
-                        {featureAccess.attendance ? <option value="remove">Remove my choice</option> : null}
+                        {featureAccess.attendance ? <option value="remove">Remove going or interested</option> : null}
                         {featureAccess.googleCalendar && connections?.googleConnected && connections.calendarId ? (
                           <option value="google-direct">Add to my Google Calendar</option>
                         ) : null}
@@ -998,7 +1049,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                 .then(async () => {
                   setPassword("");
                   const me = await api<{ profile: Profile | null; featureAccess?: FeatureAccess }>("/api/me");
-                  setProfile(me.profile);
+                  setProfile(me.profile ? { ...me.profile, has_password: true } : me.profile);
                   if (me.featureAccess) setFeatureAccess(me.featureAccess);
                   if (shareToken) await loadGroup();
                   else await openCommunity();
@@ -1075,7 +1126,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         </select>
       </label>
       <div>
-        <div className="label">Are you a Cinema Savant user?</div>
+        <div className="label">Are you a Cinema Savant user? (required)</div>
         <div className="swatches">
           <button type="button" className={`swatch wide ${cinemaSavant === "yes" ? "on" : ""}`} onClick={() => setCinemaSavant("yes")}>
             Yes
@@ -1115,10 +1166,12 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       </div>
       <button
         className="primary"
+        disabled={!profile && cinemaSavant === ""}
         onClick={() =>
           void (async () => {
             try {
               if (!profile && cinemaSavant === "") throw new Error("Answer whether you are a Cinema Savant user");
+              if (!profile && !name.trim()) throw new Error("Enter a first name");
               if (profile) await joinGroup();
               else await createProfile();
               setShowJoin(false);
@@ -1552,7 +1605,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                               </select>
                             </label>
                             <div>
-                              <div className="label">Are you a Cinema Savant user?</div>
+                              <div className="label">Are you a Cinema Savant user? (required)</div>
                               <div className="swatches">
                                 <button type="button" className={`swatch wide ${cinemaSavant === "yes" ? "on" : ""}`} onClick={() => setCinemaSavant("yes")}>
                                   Yes
@@ -1691,6 +1744,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           ))}
                       </div>
                     ) : null}
+                    {chatError ? <p className="error">{chatError}</p> : null}
                     <div className="messages">
                       {messages.map((message) => (
                         <div className="message" key={message.id}>
@@ -1769,9 +1823,9 @@ function youtubeEmbed(url: string | null | undefined): string | null {
   return match ? `https://www.youtube-nocookie.com/embed/${match[1]}?playsinline=1&rel=0` : null;
 }
 
-function MovieScores({ movie, compact = false }: { movie: Movie; compact?: boolean }) {
-  const rt = movie.rt_score == null ? "Unavailable" : `${movie.rt_score}%`;
-  const lb = movie.lb_score == null ? "Unavailable" : `${movie.lb_score} / 5`;
+function MovieScores({ movie, compact = false, pending = false }: { movie: Movie; compact?: boolean; pending?: boolean }) {
+  const rt = movie.rt_score == null ? (pending ? "Loading…" : "Unavailable") : `${movie.rt_score}%`;
+  const lb = movie.lb_score == null ? (pending ? "Loading…" : "Unavailable") : `${movie.lb_score} / 5`;
   return (
     <p className={compact ? "score-row compact" : "score-row"}>
       {movie.rt_url ? (

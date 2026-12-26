@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { APP_NAME, NOTICE } from "@/lib/constants";
-import { api, appPath } from "@/lib/clientApi";
+import { api, appPath, clearStaffSession } from "@/lib/clientApi";
 
 type Overview = {
   role: "admin" | "coadmin";
@@ -82,7 +82,7 @@ export function StaffDesk({ mode }: { mode: "admin" | "coadmin" }) {
           <div className="welcome stack">
             <p className="hint">
               {mode === "admin"
-                ? "Sign in with the admin code from the app Secrets card."
+                ? "Sign in with the admin code from the Secrets card."
                 : "Sign in with a single-use invitation from the admin."}
             </p>
             <input
@@ -124,6 +124,7 @@ export function StaffDesk({ mode }: { mode: "admin" | "coadmin" }) {
                 type="button"
                 onClick={() =>
                   void api(mode === "admin" ? "/api/admin/logout" : "/api/coadmin/logout", { method: "POST", body: "{}" }).then(() => {
+                    clearStaffSession();
                     setOverview(null);
                     setRole(null);
                   })

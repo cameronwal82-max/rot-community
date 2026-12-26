@@ -1,4 +1,5 @@
-import { assertSameOrigin, bad, clientKey, json, rateLimit } from "@/lib/http";
+import { assertSameOrigin, bad, clientKey, isPagesOrigin, json, rateLimit } from "@/lib/http";
+import { pagesSessionPayload } from "@/lib/session";
 import { COADMIN_COOKIE, loginCoAdmin, staffCookie } from "@/lib/staff";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,8 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { invite?: string } | null;
   const token = await loginCoAdmin(body?.invite ?? "");
   if (!token) return bad("That invitation is not valid", 403);
-  const response = json({ role: "coadmin" });
-  response.headers.append("set-cookie", staffCookie(COADMIN_COOKIE, token));
+  const pages = isPagesOrigin(request);
+  const response = json(pagesSessionPayload(request, { role: "coadmin" }, token));
+  response.headers.append("set-cookie", staffCookie(COADMIN_COOKIE, token, pages));
   return response;
 }
