@@ -6,7 +6,7 @@ This is an independent, community-based website and is not affiliated with or as
 
 ## What this repository contains
 
-This is the open-source application code for ROT Community, including the mobile showtime list and the full-width showtime panel.
+This is the open-source application code for ROT Community, including the four sections Movies, Community, My Plans, and Profile, the mobile showtime list, and the showtime panel.
 
 The live community site and its member data stay on the hosted app at https://rot-community.apps.grok.bot. This repository does not include member profiles, messages, ticket asks, calendar connections, admin codes, or invitation codes.
 
@@ -36,7 +36,7 @@ Open http://127.0.0.1:3000.
 
 Leave `DATABASE_URL` empty to use the local PGlite database. Set `SQLITE_PATH=.rot-community.sqlite` to use a local SQLite file for a self-hosted backend. GitHub Pages cannot run SQLite; the Pages site uses the hosted API instead. Set `OWNER_CLAIM_CODE` or `OWNER_ADMIN_CODE` only in your own environment if you need admin sign-in. Do not commit real codes, passwords, or member data.
 
-Opening a movie shows a verified YouTube trailer when the title and year match, or a YouTube search link when no verified trailer exists. Rotten Tomatoes and Letterboxd scores come from those public pages and are labeled unavailable when a real score cannot be verified.
+Opening a movie shows a verified YouTube trailer when the title and year match, or a YouTube search link when no verified trailer exists. The Letterboxd rating comes from the public film page and is labeled unavailable when a real rating cannot be verified. Showtimes show sold-out status when the theater listing says so, and how many members are going when that extra is unlocked.
 
 Optional Google Calendar connection needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`. The rest of the site works without them.
 

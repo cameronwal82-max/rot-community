@@ -69,9 +69,14 @@ export default function Page() {
     <script>
       const base = "/rot-community";
       const path = location.pathname;
+      const params = new URLSearchParams(location.search);
       const share = path.match(/\\/g\\/([^/]+)\\/?$/);
-      if (share) location.replace(base + "/g/?token=" + encodeURIComponent(share[1]));
-      else location.replace(base + "/");
+      if (share) {
+        params.set("token", share[1]);
+        location.replace(base + "/g/?" + params.toString() + location.hash);
+      } else {
+        location.replace(base + "/" + location.search + location.hash);
+      }
     </script>
   </head>
   <body>
