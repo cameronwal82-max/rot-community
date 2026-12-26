@@ -1,7 +1,7 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { sql } from "./db";
-import { hashToken, newId, newToken, safeEqual } from "./ids";
-import { claimOwner, ownerClaimConfigured } from "./owner";
+import { hashToken, newId, newToken } from "./ids";
+import { claimOwner, ownerClaimConfigured, verifyAdminCode } from "./owner";
 import { currentProfile } from "./session";
 
 export const ADMIN_COOKIE = "rot_admin";
@@ -14,55 +14,65 @@ export type StaffSession = {
   coAdminId: string | null;
 };
 
-function cookieFlags(): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secure}`;
+function cookieFlags(crossSite = false): string {
+  const secure = process.env.NODE_ENV === "production" || crossSite ? "; Secure" : "";
+  const sameSite = crossSite ? "None" : "Lax";
+  return `Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=2592000${secure}`;
 }
 
-export function staffCookie(name: string, token: string): string {
-  return `${name}=${token}; ${cookieFlags()}`;
+export function staffCookie(name: string, token: string, crossSite = false): string {
+  return `${name}=${token}; ${cookieFlags(crossSite)}`;
 }
 
-export function clearStaffCookie(name: string): string {
-  return `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+export function clearStaffCookie(name: string, crossSite = false): string {
+  const secure = process.env.NODE_ENV === "production" || crossSite ? "; Secure" : "";
+  const sameSite = crossSite ? "None" : "Lax";
+  return `${name}=; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=0${secure}`;
 }
 
 export function adminCodeConfigured(): boolean {
   return ownerClaimConfigured();
 }
 
-export function verifyAdminCode(code: string): boolean {
-  const expected = process.env.OWNER_CLAIM_CODE?.trim() ?? "";
-  if (!expected || !code.trim()) return false;
-  return safeEqual(hashToken(code.trim()), hashToken(expected));
-}
+export { verifyAdminCode };
 
 async function readCookie(name: string): Promise<string | null> {
   const jar = await cookies();
   return jar.get(name)?.value ?? null;
 }
 
+async function readStaffBearer(): Promise<string | null> {
+  const header = (await headers()).get("authorization") ?? "";
+  const match = header.match(/^Bearer\s+([A-Za-z0-9_-]{16,200})$/);
+  return match?.[1] ?? null;
+}
+
+async function staffFromToken(token: string | null): Promise<StaffSession | null> {
+  if (!token) return null;
+  const adminRows = await sql<{ role: StaffRole; co_admin_id: string | null }>(
+    `select role, co_admin_id from staff_sessions
+     where token_hash = $1 and role = 'admin' and expires_at > now()`,
+    [hashToken(token)],
+  );
+  if (adminRows[0]) return { role: "admin", coAdminId: null };
+  const coRows = await sql<{ role: StaffRole; co_admin_id: string | null }>(
+    `select s.role, s.co_admin_id
+     from staff_sessions s
+     join co_admins c on c.id = s.co_admin_id
+     where s.token_hash = $1 and s.role = 'coadmin' and s.expires_at > now() and c.revoked_at is null`,
+    [hashToken(token)],
+  );
+  if (coRows[0]) return { role: "coadmin", coAdminId: coRows[0].co_admin_id };
+  return null;
+}
+
 export async function currentStaff(): Promise<StaffSession | null> {
-  const adminToken = await readCookie(ADMIN_COOKIE);
-  if (adminToken) {
-    const rows = await sql<{ role: StaffRole; co_admin_id: string | null }>(
-      `select role, co_admin_id from staff_sessions
-       where token_hash = $1 and role = 'admin' and expires_at > now()`,
-      [hashToken(adminToken)],
-    );
-    if (rows[0]) return { role: "admin", coAdminId: null };
-  }
-  const coToken = await readCookie(COADMIN_COOKIE);
-  if (coToken) {
-    const rows = await sql<{ role: StaffRole; co_admin_id: string | null }>(
-      `select s.role, s.co_admin_id
-       from staff_sessions s
-       join co_admins c on c.id = s.co_admin_id
-       where s.token_hash = $1 and s.role = 'coadmin' and s.expires_at > now() and c.revoked_at is null`,
-      [hashToken(coToken)],
-    );
-    if (rows[0]) return { role: "coadmin", coAdminId: rows[0].co_admin_id };
-  }
+  const bearer = await staffFromToken(await readStaffBearer());
+  if (bearer) return bearer;
+  const admin = await staffFromToken(await readCookie(ADMIN_COOKIE));
+  if (admin?.role === "admin") return admin;
+  const coadmin = await staffFromToken(await readCookie(COADMIN_COOKIE));
+  if (coadmin?.role === "coadmin") return coadmin;
   return null;
 }
 
@@ -105,8 +115,10 @@ export async function loginCoAdmin(invite: string): Promise<string | null> {
 }
 
 export async function logoutStaff(role: StaffRole): Promise<void> {
-  const token = await readCookie(role === "admin" ? ADMIN_COOKIE : COADMIN_COOKIE);
-  if (token) await sql("delete from staff_sessions where token_hash = $1", [hashToken(token)]);
+  const tokens = [await readCookie(role === "admin" ? ADMIN_COOKIE : COADMIN_COOKIE), await readStaffBearer()];
+  for (const token of tokens) {
+    if (token) await sql("delete from staff_sessions where token_hash = $1", [hashToken(token)]);
+  }
 }
 
 export async function createCoAdminInvite(label: string): Promise<{ id: string; invite: string }> {

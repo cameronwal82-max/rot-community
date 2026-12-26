@@ -1,6 +1,7 @@
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "").replace(/\/$/, "");
 const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
 const TOKEN_KEY = "rot_session";
+const STAFF_KEY = "rot_staff";
 
 export function apiUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;
@@ -16,19 +17,53 @@ export function appPath(path: string): string {
   return `${BASE_PATH}${path}`;
 }
 
-function sessionToken(): string {
+export function siteUrl(): string {
+  if (typeof window === "undefined") return "";
+  return `${window.location.origin}${BASE_PATH}/`;
+}
+
+function readStored(key: string): string {
   if (typeof window === "undefined") return "";
   try {
-    return sessionStorage.getItem(TOKEN_KEY) ?? "";
+    return sessionStorage.getItem(key) ?? "";
   } catch {
     return "";
   }
 }
 
-export function rememberSession(token: string) {
+function sessionToken(): string {
+  return readStored(TOKEN_KEY);
+}
+
+function staffToken(): string {
+  return readStored(STAFF_KEY);
+}
+
+function staffRequest(url: string): boolean {
+  return url.startsWith("/api/admin") || url.startsWith("/api/coadmin");
+}
+
+function remember(key: string, token: string) {
   if (typeof window === "undefined" || !token) return;
   try {
-    sessionStorage.setItem(TOKEN_KEY, token);
+    sessionStorage.setItem(key, token);
+  } catch {
+    /* private mode can block storage */
+  }
+}
+
+export function rememberSession(token: string) {
+  remember(TOKEN_KEY, token);
+}
+
+export function rememberStaffSession(token: string) {
+  remember(STAFF_KEY, token);
+}
+
+export function clearStaffSession() {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(STAFF_KEY);
   } catch {
     /* private mode can block storage */
   }
@@ -37,7 +72,7 @@ export function rememberSession(token: string) {
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   if (init?.body && !headers.has("content-type")) headers.set("content-type", "application/json");
-  const token = sessionToken();
+  const token = staffRequest(url) ? staffToken() || sessionToken() : sessionToken();
   if (token && !headers.has("authorization")) headers.set("authorization", `Bearer ${token}`);
   const response = await fetch(apiUrl(url), {
     ...init,
@@ -46,7 +81,9 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   });
   const data = await response.json().catch(() => ({}));
   if (data && typeof data === "object" && typeof (data as { sessionToken?: unknown }).sessionToken === "string") {
-    rememberSession((data as { sessionToken: string }).sessionToken);
+    const next = (data as { sessionToken: string }).sessionToken;
+    if (staffRequest(url)) rememberStaffSession(next);
+    else rememberSession(next);
   }
   if (!response.ok) throw new Error((data as { error?: string }).error || "Request failed");
   return data as T;

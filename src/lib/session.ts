@@ -20,12 +20,11 @@ export type Profile = {
 };
 
 export async function readProfileToken(): Promise<string | null> {
-  const jar = await cookies();
-  const cookie = jar.get(PROFILE_COOKIE)?.value;
-  if (cookie) return cookie;
   const header = (await headers()).get("authorization") ?? "";
   const match = header.match(/^Bearer\s+([A-Za-z0-9_-]{16,200})$/);
-  return match?.[1] ?? null;
+  if (match?.[1]) return match[1];
+  const jar = await cookies();
+  return jar.get(PROFILE_COOKIE)?.value ?? null;
 }
 
 export async function currentProfile(): Promise<Profile | null> {
