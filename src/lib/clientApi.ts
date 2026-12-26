@@ -22,6 +22,14 @@ export function siteUrl(): string {
   return `${window.location.origin}${BASE_PATH}/`;
 }
 
+export function groupShareUrl(token: string, mainGroup: boolean): string {
+  if (typeof window === "undefined" || !token) return "";
+  if (mainGroup) return siteUrl();
+  const root = `${window.location.origin}${BASE_PATH}`;
+  if (BASE_PATH) return `${root}/g/?token=${encodeURIComponent(token)}`;
+  return `${root}/g/${encodeURIComponent(token)}`;
+}
+
 function readStored(key: string): string {
   if (typeof window === "undefined") return "";
   try {
