@@ -1,0 +1,11 @@
+alter table movies add column if not exists release_year integer;
+alter table movies add column if not exists trailer_url text;
+alter table movies add column if not exists trailer_title text;
+alter table movies add column if not exists trailer_search_url text;
+alter table movies add column if not exists trailer_checked_at timestamptz;
+alter table movies add column if not exists rt_score integer;
+alter table movies add column if not exists rt_url text;
+alter table movies add column if not exists rt_checked_at timestamptz;
+alter table movies add column if not exists lb_score real;
+alter table movies add column if not exists lb_url text;
+alter table movies add column if not exists lb_checked_at timestamptz;

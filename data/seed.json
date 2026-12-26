@@ -1,0 +1,3229 @@
+{
+ "generated": "2026-12-26 6:34 AM CT",
+ "timezone": "America/Chicago",
+ "movies": [
+  {
+   "slug": "WERWULF",
+   "title": "WERWULF",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/WERWULF",
+   "runtime": 120,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-26",
+     "time": "10:15 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133860000018",
+     "start": "2026-12-26T10:15:00",
+     "end": "2026-12-26T12:15:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "2:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134112000017",
+     "start": "2026-12-26T14:45:00",
+     "end": "2026-12-26T16:45:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "4:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133864000018",
+     "start": "2026-12-26T16:45:00",
+     "end": "2026-12-26T18:45:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133867000018",
+     "start": "2026-12-26T19:45:00",
+     "end": "2026-12-26T21:45:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "9:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133868000019",
+     "start": "2026-12-26T21:45:00",
+     "end": "2026-12-26T23:45:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "10:15 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133875000018",
+     "start": "2026-12-27T10:15:00",
+     "end": "2026-12-27T12:15:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "4:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133881000018",
+     "start": "2026-12-27T16:45:00",
+     "end": "2026-12-27T18:45:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133884000018",
+     "start": "2026-12-27T19:45:00",
+     "end": "2026-12-27T21:45:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "9:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133885000017",
+     "start": "2026-12-27T21:30:00",
+     "end": "2026-12-27T23:30:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "12:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134054000018",
+     "start": "2026-12-28T12:15:00",
+     "end": "2026-12-28T14:15:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "3:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133895000018",
+     "start": "2026-12-28T15:15:00",
+     "end": "2026-12-28T17:15:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "7:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133898000019",
+     "start": "2026-12-28T19:00:00",
+     "end": "2026-12-28T21:00:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "10:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133899000017",
+     "start": "2026-12-28T22:30:00",
+     "end": "2026-12-29T00:30:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "1:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133903000018",
+     "start": "2026-12-29T13:15:00",
+     "end": "2026-12-29T15:15:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "3:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133909000017",
+     "start": "2026-12-29T15:45:00",
+     "end": "2026-12-29T17:45:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133912000018",
+     "start": "2026-12-29T19:45:00",
+     "end": "2026-12-29T21:45:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "10:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133913000017",
+     "start": "2026-12-29T22:00:00",
+     "end": "2026-12-30T00:00:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "10:15 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133917000018",
+     "start": "2026-12-30T10:15:00",
+     "end": "2026-12-30T12:15:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "3:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134193000017",
+     "start": "2026-12-30T15:45:00",
+     "end": "2026-12-30T17:45:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133926000018",
+     "start": "2026-12-30T19:45:00",
+     "end": "2026-12-30T21:45:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "10:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-133927000017",
+     "start": "2026-12-30T22:15:00",
+     "end": "2026-12-31T00:15:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "12:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134194000019",
+     "start": "2026-12-31T12:45:00",
+     "end": "2026-12-31T14:45:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "3:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134307000019",
+     "start": "2026-12-31T15:45:00",
+     "end": "2026-12-31T17:45:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134308000017",
+     "start": "2026-12-31T19:15:00",
+     "end": "2026-12-31T21:15:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "10:15 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134310000018",
+     "start": "2027-01-01T10:15:00",
+     "end": "2027-01-01T12:15:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "1:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134296000018",
+     "start": "2027-01-01T13:15:00",
+     "end": "2027-01-01T15:15:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134299000018",
+     "start": "2027-01-01T19:45:00",
+     "end": "2027-01-01T21:45:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "9:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134300000019",
+     "start": "2027-01-01T21:30:00",
+     "end": "2027-01-01T23:30:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "10:15 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134323000018",
+     "start": "2027-01-02T10:15:00",
+     "end": "2027-01-02T12:15:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "1:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134315000018",
+     "start": "2027-01-02T13:15:00",
+     "end": "2027-01-02T15:15:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "6:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134318000017",
+     "start": "2027-01-02T18:45:00",
+     "end": "2027-01-02T20:45:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "9:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134319000017",
+     "start": "2027-01-02T21:45:00",
+     "end": "2027-01-02T23:45:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "10:00 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134324000018",
+     "start": "2027-01-03T10:00:00",
+     "end": "2027-01-03T12:00:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "1:00 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134327000018",
+     "start": "2027-01-03T13:00:00",
+     "end": "2027-01-03T15:00:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134333000018",
+     "start": "2027-01-03T19:45:00",
+     "end": "2027-01-03T21:45:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "10:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134335000017",
+     "start": "2027-01-03T22:00:00",
+     "end": "2027-01-04T00:00:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "1:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134340000017",
+     "start": "2027-01-04T13:00:00",
+     "end": "2027-01-04T15:00:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "4:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134342000017",
+     "start": "2027-01-04T16:00:00",
+     "end": "2027-01-04T18:00:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134346000018",
+     "start": "2027-01-04T19:45:00",
+     "end": "2027-01-04T21:45:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "9:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134348000017",
+     "start": "2027-01-04T21:45:00",
+     "end": "2027-01-04T23:45:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "1:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134353000017",
+     "start": "2027-01-05T13:00:00",
+     "end": "2027-01-05T15:00:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "4:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134354000017",
+     "start": "2027-01-05T16:00:00",
+     "end": "2027-01-05T18:00:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134359000018",
+     "start": "2027-01-05T19:45:00",
+     "end": "2027-01-05T21:45:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "10:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134361000017",
+     "start": "2027-01-05T22:15:00",
+     "end": "2027-01-06T00:15:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "1:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134363000017",
+     "start": "2027-01-06T13:00:00",
+     "end": "2027-01-06T15:00:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "4:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134368000017",
+     "start": "2027-01-06T16:00:00",
+     "end": "2027-01-06T18:00:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134372000018",
+     "start": "2027-01-06T19:45:00",
+     "end": "2027-01-06T21:45:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "10:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134374000017",
+     "start": "2027-01-06T22:15:00",
+     "end": "2027-01-07T00:15:00"
+    },
+    {
+     "date": "2027-01-07",
+     "time": "11:45 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134379000018",
+     "start": "2027-01-07T11:45:00",
+     "end": "2027-01-07T13:45:00"
+    },
+    {
+     "date": "2027-01-07",
+     "time": "3:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/WERWULF/RS732824558110-134380000017",
+     "start": "2027-01-07T15:45:00",
+     "end": "2027-01-07T17:45:00"
+    }
+   ]
+  },
+  {
+   "slug": "THE-DEBUT",
+   "title": "THE DEBUT",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/THE-DEBUT",
+   "runtime": 105,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-26",
+     "time": "10:45 AM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133873000019",
+     "start": "2026-12-26T10:45:00",
+     "end": "2026-12-26T12:30:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "1:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133862000019",
+     "start": "2026-12-26T13:30:00",
+     "end": "2026-12-26T15:15:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "4:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133863000019",
+     "start": "2026-12-26T16:15:00",
+     "end": "2026-12-26T18:00:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "7:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133866000019",
+     "start": "2026-12-26T19:00:00",
+     "end": "2026-12-26T20:45:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "10:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133870000018",
+     "start": "2026-12-26T22:45:00",
+     "end": "2026-12-27T00:30:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "10:30 AM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133995000019",
+     "start": "2026-12-27T10:30:00",
+     "end": "2026-12-27T12:15:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "1:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133874000019",
+     "start": "2026-12-27T13:15:00",
+     "end": "2026-12-27T15:00:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "3:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133879000017",
+     "start": "2026-12-27T15:00:00",
+     "end": "2026-12-27T16:45:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "7:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133883000019",
+     "start": "2026-12-27T19:00:00",
+     "end": "2026-12-27T20:45:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "10:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133887000018",
+     "start": "2026-12-27T22:45:00",
+     "end": "2026-12-28T00:30:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "10:45 AM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133888000019",
+     "start": "2026-12-28T10:45:00",
+     "end": "2026-12-28T12:30:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "1:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133893000017",
+     "start": "2026-12-28T13:30:00",
+     "end": "2026-12-28T15:15:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "4:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133894000019",
+     "start": "2026-12-28T16:15:00",
+     "end": "2026-12-28T18:00:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "6:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133897000018",
+     "start": "2026-12-28T18:15:00",
+     "end": "2026-12-28T20:00:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "9:00 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133901000018",
+     "start": "2026-12-28T21:00:00",
+     "end": "2026-12-28T22:45:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "10:30 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133902000018",
+     "start": "2026-12-29T10:30:00",
+     "end": "2026-12-29T12:15:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "3:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133908000019",
+     "start": "2026-12-29T15:30:00",
+     "end": "2026-12-29T17:15:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "6:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133911000019",
+     "start": "2026-12-29T18:15:00",
+     "end": "2026-12-29T20:00:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "10:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133915000018",
+     "start": "2026-12-29T22:45:00",
+     "end": "2026-12-30T00:30:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "12:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133916000019",
+     "start": "2026-12-30T12:30:00",
+     "end": "2026-12-30T14:15:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "3:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133922000019",
+     "start": "2026-12-30T15:15:00",
+     "end": "2026-12-30T17:00:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "6:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133925000019",
+     "start": "2026-12-30T18:00:00",
+     "end": "2026-12-30T19:45:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "10:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133929000018",
+     "start": "2026-12-30T22:45:00",
+     "end": "2026-12-31T00:30:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:00 AM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133930000019",
+     "start": "2026-12-31T10:00:00",
+     "end": "2026-12-31T11:45:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "1:30 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-133935000018",
+     "start": "2026-12-31T13:30:00",
+     "end": "2026-12-31T15:15:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "4:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134304000017",
+     "start": "2026-12-31T16:30:00",
+     "end": "2026-12-31T18:15:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134305000018",
+     "start": "2026-12-31T19:45:00",
+     "end": "2026-12-31T21:30:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "10:30 AM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134743000019",
+     "start": "2027-01-01T10:30:00",
+     "end": "2027-01-01T12:15:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "1:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134297000019",
+     "start": "2027-01-01T13:15:00",
+     "end": "2027-01-01T15:00:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "4:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134292000019",
+     "start": "2027-01-01T16:00:00",
+     "end": "2027-01-01T17:45:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "6:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134298000019",
+     "start": "2027-01-01T18:45:00",
+     "end": "2027-01-01T20:30:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "10:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134302000018",
+     "start": "2027-01-01T22:45:00",
+     "end": "2027-01-02T00:30:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "10:00 AM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134744000019",
+     "start": "2027-01-02T10:00:00",
+     "end": "2027-01-02T11:45:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "12:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134316000019",
+     "start": "2027-01-02T12:45:00",
+     "end": "2027-01-02T14:30:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "3:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134311000019",
+     "start": "2027-01-02T15:30:00",
+     "end": "2027-01-02T17:15:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "7:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134317000018",
+     "start": "2027-01-02T19:45:00",
+     "end": "2027-01-02T21:30:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "10:30 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134321000018",
+     "start": "2027-01-02T22:30:00",
+     "end": "2027-01-03T00:15:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "10:45 AM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134749000019",
+     "start": "2027-01-03T10:45:00",
+     "end": "2027-01-03T12:30:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "1:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134326000019",
+     "start": "2027-01-03T13:30:00",
+     "end": "2027-01-03T15:15:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "4:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134329000019",
+     "start": "2027-01-03T16:15:00",
+     "end": "2027-01-03T18:00:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "7:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134331000019",
+     "start": "2027-01-03T19:00:00",
+     "end": "2027-01-03T20:45:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "10:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134336000018",
+     "start": "2027-01-03T22:45:00",
+     "end": "2027-01-04T00:30:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "12:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134339000019",
+     "start": "2027-01-04T12:30:00",
+     "end": "2027-01-04T14:15:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "3:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134341000019",
+     "start": "2027-01-04T15:15:00",
+     "end": "2027-01-04T17:00:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "6:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134344000019",
+     "start": "2027-01-04T18:00:00",
+     "end": "2027-01-04T19:45:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "10:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134349000018",
+     "start": "2027-01-04T22:45:00",
+     "end": "2027-01-05T00:30:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "12:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134352000019",
+     "start": "2027-01-05T12:30:00",
+     "end": "2027-01-05T14:15:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "3:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134355000019",
+     "start": "2027-01-05T15:15:00",
+     "end": "2027-01-05T17:00:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "6:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134357000019",
+     "start": "2027-01-05T18:00:00",
+     "end": "2027-01-05T19:45:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "10:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134362000018",
+     "start": "2027-01-05T22:45:00",
+     "end": "2027-01-06T00:30:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "12:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134365000019",
+     "start": "2027-01-06T12:30:00",
+     "end": "2027-01-06T14:15:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "3:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134367000019",
+     "start": "2027-01-06T15:15:00",
+     "end": "2027-01-06T17:00:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "6:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134370000019",
+     "start": "2027-01-06T18:00:00",
+     "end": "2027-01-06T19:45:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "10:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134375000018",
+     "start": "2027-01-06T22:45:00",
+     "end": "2027-01-07T00:30:00"
+    },
+    {
+     "date": "2027-01-07",
+     "time": "11:30 AM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134378000019",
+     "start": "2027-01-07T11:30:00",
+     "end": "2027-01-07T13:15:00"
+    },
+    {
+     "date": "2027-01-07",
+     "time": "2:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134381000019",
+     "start": "2027-01-07T14:15:00",
+     "end": "2027-01-07T16:00:00"
+    },
+    {
+     "date": "2027-01-07",
+     "time": "5:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-DEBUT/RS693519268822-134383000019",
+     "start": "2027-01-07T17:00:00",
+     "end": "2027-01-07T18:45:00"
+    }
+   ]
+  },
+  {
+   "slug": "DUNE-PART-THREE",
+   "title": "DUNE PART THREE",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/DUNE-PART-THREE",
+   "runtime": 140,
+   "rating": "PG-13",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-26",
+     "time": "11:00 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133871000017",
+     "start": "2026-12-26T11:00:00",
+     "end": "2026-12-26T13:20:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "1:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133861000018",
+     "start": "2026-12-26T13:15:00",
+     "end": "2026-12-26T15:35:00"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133865000017",
+     "start": "2026-12-26T18:00:00",
+     "end": "2026-12-26T20:20:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "11:15 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133876000017",
+     "start": "2026-12-27T11:15:00",
+     "end": "2026-12-27T13:35:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "1:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133878000018",
+     "start": "2026-12-27T13:15:00",
+     "end": "2026-12-27T15:35:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133882000017",
+     "start": "2026-12-27T18:00:00",
+     "end": "2026-12-27T20:20:00"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "9:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133886000019",
+     "start": "2026-12-27T21:45:00",
+     "end": "2026-12-28T00:05:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "4:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133896000017",
+     "start": "2026-12-28T16:15:00",
+     "end": "2026-12-28T18:35:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "10:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133900000019",
+     "start": "2026-12-28T22:00:00",
+     "end": "2026-12-29T00:20:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "12:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133904000017",
+     "start": "2026-12-29T12:00:00",
+     "end": "2026-12-29T14:20:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "4:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133906000018",
+     "start": "2026-12-29T16:15:00",
+     "end": "2026-12-29T18:35:00"
+    },
+    {
+     "date": "2026-12-29",
+     "time": "9:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133914000019",
+     "start": "2026-12-29T21:00:00",
+     "end": "2026-12-29T23:20:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "12:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133918000017",
+     "start": "2026-12-30T12:00:00",
+     "end": "2026-12-30T14:20:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "4:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133920000018",
+     "start": "2026-12-30T16:15:00",
+     "end": "2026-12-30T18:35:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "8:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133928000019",
+     "start": "2026-12-30T20:45:00",
+     "end": "2026-12-30T23:05:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:00 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-133932000017",
+     "start": "2026-12-31T10:00:00",
+     "end": "2026-12-31T12:20:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "4:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134306000018",
+     "start": "2026-12-31T16:15:00",
+     "end": "2026-12-31T18:35:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "6:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134303000019",
+     "start": "2026-12-31T18:45:00",
+     "end": "2026-12-31T21:05:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "11:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134295000017",
+     "start": "2027-01-01T11:30:00",
+     "end": "2027-01-01T13:50:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "4:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134293000018",
+     "start": "2027-01-01T16:15:00",
+     "end": "2027-01-01T18:35:00"
+    },
+    {
+     "date": "2027-01-01",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134309000017",
+     "start": "2027-01-01T18:00:00",
+     "end": "2027-01-01T20:20:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "4:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134312000018",
+     "start": "2027-01-02T16:15:00",
+     "end": "2027-01-02T18:35:00"
+    },
+    {
+     "date": "2027-01-02",
+     "time": "6:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134322000019",
+     "start": "2027-01-02T18:15:00",
+     "end": "2027-01-02T20:35:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "11:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134325000017",
+     "start": "2027-01-03T11:30:00",
+     "end": "2027-01-03T13:50:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "4:00 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134330000018",
+     "start": "2027-01-03T16:00:00",
+     "end": "2027-01-03T18:20:00"
+    },
+    {
+     "date": "2027-01-03",
+     "time": "9:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134334000019",
+     "start": "2027-01-03T21:45:00",
+     "end": "2027-01-04T00:05:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "12:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134338000018",
+     "start": "2027-01-04T12:45:00",
+     "end": "2027-01-04T15:05:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "4:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134343000018",
+     "start": "2027-01-04T16:15:00",
+     "end": "2027-01-04T18:35:00"
+    },
+    {
+     "date": "2027-01-04",
+     "time": "8:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134347000019",
+     "start": "2027-01-04T20:45:00",
+     "end": "2027-01-04T23:05:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "12:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134351000018",
+     "start": "2027-01-05T12:45:00",
+     "end": "2027-01-05T15:05:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "4:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134356000018",
+     "start": "2027-01-05T16:15:00",
+     "end": "2027-01-05T18:35:00"
+    },
+    {
+     "date": "2027-01-05",
+     "time": "8:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134360000019",
+     "start": "2027-01-05T20:45:00",
+     "end": "2027-01-05T23:05:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "12:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134364000018",
+     "start": "2027-01-06T12:45:00",
+     "end": "2027-01-06T15:05:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "4:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134369000018",
+     "start": "2027-01-06T16:15:00",
+     "end": "2027-01-06T18:35:00"
+    },
+    {
+     "date": "2027-01-06",
+     "time": "8:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134373000019",
+     "start": "2027-01-06T20:45:00",
+     "end": "2027-01-06T23:05:00"
+    },
+    {
+     "date": "2027-01-07",
+     "time": "12:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134377000017",
+     "start": "2027-01-07T12:00:00",
+     "end": "2027-01-07T14:20:00"
+    },
+    {
+     "date": "2027-01-07",
+     "time": "2:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/DUNE-PART-THREE/RS766665064103-134382000018",
+     "start": "2027-01-07T14:45:00",
+     "end": "2027-01-07T17:05:00"
+    }
+   ]
+  },
+  {
+   "slug": "Winter-Wonderland-FEMALE-TROUBLE",
+   "title": "Winter Wonderland: FEMALE TROUBLE",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Winter-Wonderland-FEMALE-TROUBLE",
+   "runtime": 97,
+   "rating": "NC-17",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-26",
+     "time": "9:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Winter-Wonderland-FEMALE-TROUBLE/RS554229796693-133993000017",
+     "start": "2026-12-26T21:45:00",
+     "end": "2026-12-26T23:22:00"
+    }
+   ]
+  },
+  {
+   "slug": "Winter-Wonderland-THE-HUDSUCKER-PROXY",
+   "title": "Winter Wonderland: THE HUDSUCKER PROXY",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Winter-Wonderland-THE-HUDSUCKER-PROXY",
+   "runtime": 111,
+   "rating": "PG",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-27",
+     "time": "4:00 PM",
+     "aud": null,
+     "sold_out": true,
+     "ticket": null,
+     "start": "2026-12-27T16:00:00",
+     "end": "2026-12-27T17:51:00"
+    },
+    {
+     "date": "2026-12-30",
+     "time": "1:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Winter-Wonderland-THE-HUDSUCKER-PROXY/RS389141471885-134223000018",
+     "start": "2026-12-30T13:15:00",
+     "end": "2026-12-30T15:06:00"
+    }
+   ]
+  },
+  {
+   "slug": "Winter-Wonderland-THE-GRAND-BUDAPEST-HOTEL",
+   "title": "Winter Wonderland: THE GRAND BUDAPEST HOTEL",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Winter-Wonderland-THE-GRAND-BUDAPEST-HOTEL",
+   "runtime": 99,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-28",
+     "time": "10:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Winter-Wonderland-THE-GRAND-BUDAPEST-HOTEL/RS397875767292-134810000017",
+     "start": "2026-12-28T10:30:00",
+     "end": "2026-12-28T12:09:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "1:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Winter-Wonderland-THE-GRAND-BUDAPEST-HOTEL/RS397875767292-134280000019",
+     "start": "2026-12-28T13:30:00",
+     "end": "2026-12-28T15:09:00"
+    },
+    {
+     "date": "2026-12-28",
+     "time": "7:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Winter-Wonderland-THE-GRAND-BUDAPEST-HOTEL/RS397875767292-134053000017",
+     "start": "2026-12-28T19:45:00",
+     "end": "2026-12-28T21:24:00"
+    }
+   ]
+  },
+  {
+   "slug": "MINOTAUR",
+   "title": "MINOTAUR",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/MINOTAUR",
+   "runtime": 135,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-29",
+     "time": "12:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/MINOTAUR/RS954034250702-134814000019",
+     "start": "2026-12-29T12:15:00",
+     "end": "2026-12-29T14:30:00"
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:15 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/MINOTAUR/RS954034250702-134813000018",
+     "start": "2026-12-31T10:15:00",
+     "end": "2026-12-31T12:30:00"
+    }
+   ]
+  },
+  {
+   "slug": "Winter-Wonderland-CAROL",
+   "title": "Winter Wonderland: CAROL",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Winter-Wonderland-CAROL",
+   "runtime": 118,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-29",
+     "time": "7:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Winter-Wonderland-CAROL/CM25575-134097000017",
+     "start": "2026-12-29T19:00:00",
+     "end": "2026-12-29T20:58:00"
+    }
+   ]
+  },
+  {
+   "slug": "Winter-Wonderland-2046",
+   "title": "Winter Wonderland: 2046",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Winter-Wonderland-2046",
+   "runtime": 129,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-30",
+     "time": "7:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Winter-Wonderland-2046/RS923837369546-134038000017",
+     "start": "2026-12-30T19:00:00",
+     "end": "2026-12-30T21:09:00"
+    }
+   ]
+  },
+  {
+   "slug": "Winter-Wonderland-THE-THIN-MAN",
+   "title": "Winter Wonderland: THE THIN MAN",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Winter-Wonderland-THE-THIN-MAN",
+   "runtime": 91,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2026-12-31",
+     "time": "1:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Winter-Wonderland-THE-THIN-MAN/RS888908474208-133996000017",
+     "start": "2026-12-31T13:45:00",
+     "end": "2026-12-31T15:16:00"
+    }
+   ]
+  },
+  {
+   "slug": "Essentials-MODERN-TIMES",
+   "title": "Essentials: MODERN TIMES",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Essentials-MODERN-TIMES",
+   "runtime": 87,
+   "rating": "G",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-01",
+     "time": "3:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Essentials-MODERN-TIMES/RS352154665813-134742000017",
+     "start": "2027-01-01T15:15:00",
+     "end": "2027-01-01T16:42:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-OFFICE-SPACE",
+   "title": "OK Computer: OFFICE SPACE",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-OFFICE-SPACE",
+   "runtime": 89,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-01",
+     "time": "9:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-OFFICE-SPACE/ES7223-134789000017",
+     "start": "2027-01-01T21:45:00",
+     "end": "2027-01-01T23:14:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-WALL-E",
+   "title": "OK Computer: WALL-E",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-WALL-E",
+   "runtime": 98,
+   "rating": "G",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-02",
+     "time": "11:15 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-WALL-E/WA5205-134745000017",
+     "start": "2027-01-02T11:15:00",
+     "end": "2027-01-02T12:53:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-ZARDOZ",
+   "title": "OK Computer: ZARDOZ",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-ZARDOZ",
+   "runtime": 105,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-02",
+     "time": "9:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-ZARDOZ/RS766930268415-134746000019",
+     "start": "2027-01-02T21:45:00",
+     "end": "2027-01-02T23:30:00"
+    },
+    {
+     "date": "2027-01-07",
+     "time": "9:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-ZARDOZ/RS766930268415-134827000018",
+     "start": "2027-01-07T21:15:00",
+     "end": "2027-01-07T23:00:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-FORBIDDEN-PLANET",
+   "title": "OK Computer: FORBIDDEN PLANET",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-FORBIDDEN-PLANET",
+   "runtime": 98,
+   "rating": "G",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-03",
+     "time": "3:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-FORBIDDEN-PLANET/RS549169781287-134748000017",
+     "start": "2027-01-03T15:15:00",
+     "end": "2027-01-03T16:53:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-SOLARIS",
+   "title": "OK Computer: SOLARIS",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-SOLARIS",
+   "runtime": 167,
+   "rating": "PG",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-03",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-SOLARIS/RS31976342475-134751000017",
+     "start": "2027-01-03T18:00:00",
+     "end": "2027-01-03T20:47:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-THE-IRON-GIANT",
+   "title": "OK Computer: THE IRON GIANT",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-THE-IRON-GIANT",
+   "runtime": 86,
+   "rating": "PG",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-04",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-THE-IRON-GIANT/IR17576-134752000017",
+     "start": "2027-01-04T19:15:00",
+     "end": "2027-01-04T20:41:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-YOUVE-GOT-MAIL",
+   "title": "OK Computer: YOU'VE GOT MAIL",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-YOUVE-GOT-MAIL",
+   "runtime": 119,
+   "rating": "PG",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-05",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-YOUVE-GOT-MAIL/YO7872-134753000017",
+     "start": "2027-01-05T19:15:00",
+     "end": "2027-01-05T21:14:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-STAR-TREK-FIRST-CONTACT",
+   "title": "OK Computer: STAR TREK: FIRST CONTACT",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-STAR-TREK-FIRST-CONTACT",
+   "runtime": 111,
+   "rating": "PG-13",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-06",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-STAR-TREK-FIRST-CONTACT/RS324176091057-134754000017",
+     "start": "2027-01-06T19:15:00",
+     "end": "2027-01-06T21:06:00"
+    }
+   ]
+  },
+  {
+   "slug": "ARTIFICIAL",
+   "title": "ARTIFICIAL",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/ARTIFICIAL",
+   "runtime": 141,
+   "rating": "PG13",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-07",
+     "time": "7:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134402000017",
+     "start": "2027-01-07T19:00:00",
+     "end": "2027-01-07T21:21:00"
+    },
+    {
+     "date": "2027-01-07",
+     "time": "10:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134403000017",
+     "start": "2027-01-07T22:30:00",
+     "end": "2027-01-08T00:51:00"
+    },
+    {
+     "date": "2027-01-08",
+     "time": "12:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134419000017",
+     "start": "2027-01-08T12:00:00",
+     "end": "2027-01-08T14:21:00"
+    },
+    {
+     "date": "2027-01-08",
+     "time": "3:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134418000017",
+     "start": "2027-01-08T15:30:00",
+     "end": "2027-01-08T17:51:00"
+    },
+    {
+     "date": "2027-01-08",
+     "time": "7:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134415000017",
+     "start": "2027-01-08T19:00:00",
+     "end": "2027-01-08T21:21:00"
+    },
+    {
+     "date": "2027-01-08",
+     "time": "10:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134416000017",
+     "start": "2027-01-08T22:30:00",
+     "end": "2027-01-09T00:51:00"
+    },
+    {
+     "date": "2027-01-09",
+     "time": "12:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134422000017",
+     "start": "2027-01-09T12:00:00",
+     "end": "2027-01-09T14:21:00"
+    },
+    {
+     "date": "2027-01-09",
+     "time": "3:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134425000017",
+     "start": "2027-01-09T15:30:00",
+     "end": "2027-01-09T17:51:00"
+    },
+    {
+     "date": "2027-01-09",
+     "time": "7:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134429000017",
+     "start": "2027-01-09T19:00:00",
+     "end": "2027-01-09T21:21:00"
+    },
+    {
+     "date": "2027-01-09",
+     "time": "10:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134432000017",
+     "start": "2027-01-09T22:30:00",
+     "end": "2027-01-10T00:51:00"
+    },
+    {
+     "date": "2027-01-10",
+     "time": "11:45 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134436000017",
+     "start": "2027-01-10T11:45:00",
+     "end": "2027-01-10T14:06:00"
+    },
+    {
+     "date": "2027-01-10",
+     "time": "4:30 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134439000018",
+     "start": "2027-01-10T16:30:00",
+     "end": "2027-01-10T18:51:00"
+    },
+    {
+     "date": "2027-01-10",
+     "time": "7:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134443000017",
+     "start": "2027-01-10T19:00:00",
+     "end": "2027-01-10T21:21:00"
+    },
+    {
+     "date": "2027-01-10",
+     "time": "10:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134446000017",
+     "start": "2027-01-10T22:30:00",
+     "end": "2027-01-11T00:51:00"
+    },
+    {
+     "date": "2027-01-11",
+     "time": "11:45 AM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134450000019",
+     "start": "2027-01-11T11:45:00",
+     "end": "2027-01-11T14:06:00"
+    },
+    {
+     "date": "2027-01-11",
+     "time": "3:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134453000019",
+     "start": "2027-01-11T15:00:00",
+     "end": "2027-01-11T17:21:00"
+    },
+    {
+     "date": "2027-01-11",
+     "time": "6:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134457000019",
+     "start": "2027-01-11T18:15:00",
+     "end": "2027-01-11T20:36:00"
+    },
+    {
+     "date": "2027-01-11",
+     "time": "10:30 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134460000018",
+     "start": "2027-01-11T22:30:00",
+     "end": "2027-01-12T00:51:00"
+    },
+    {
+     "date": "2027-01-12",
+     "time": "11:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134464000017",
+     "start": "2027-01-12T11:30:00",
+     "end": "2027-01-12T13:51:00"
+    },
+    {
+     "date": "2027-01-12",
+     "time": "3:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134467000017",
+     "start": "2027-01-12T15:00:00",
+     "end": "2027-01-12T17:21:00"
+    },
+    {
+     "date": "2027-01-12",
+     "time": "6:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134471000019",
+     "start": "2027-01-12T18:30:00",
+     "end": "2027-01-12T20:51:00"
+    },
+    {
+     "date": "2027-01-12",
+     "time": "10:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134474000019",
+     "start": "2027-01-12T22:00:00",
+     "end": "2027-01-13T00:21:00"
+    },
+    {
+     "date": "2027-01-13",
+     "time": "12:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134478000017",
+     "start": "2027-01-13T12:00:00",
+     "end": "2027-01-13T14:21:00"
+    },
+    {
+     "date": "2027-01-13",
+     "time": "3:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134481000017",
+     "start": "2027-01-13T15:30:00",
+     "end": "2027-01-13T17:51:00"
+    },
+    {
+     "date": "2027-01-13",
+     "time": "9:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134794000019",
+     "start": "2027-01-13T21:45:00",
+     "end": "2027-01-14T00:06:00"
+    },
+    {
+     "date": "2027-01-14",
+     "time": "11:00 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134502000017",
+     "start": "2027-01-14T11:00:00",
+     "end": "2027-01-14T13:21:00"
+    },
+    {
+     "date": "2027-01-14",
+     "time": "2:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ARTIFICIAL/RS332588685436-134128000017",
+     "start": "2027-01-14T14:30:00",
+     "end": "2027-01-14T16:51:00"
+    }
+   ]
+  },
+  {
+   "slug": "STRAIGHT-CIRCLE",
+   "title": "STRAIGHT CIRCLE",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/STRAIGHT-CIRCLE",
+   "runtime": 108,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-07",
+     "time": "7:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/STRAIGHT-CIRCLE/RS734638269834-134711000019",
+     "start": "2027-01-07T19:45:00",
+     "end": "2027-01-07T21:33:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-PROBLEMISTA",
+   "title": "OK Computer: PROBLEMISTA",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-PROBLEMISTA",
+   "runtime": 104,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-08",
+     "time": "9:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-PROBLEMISTA/RS744789802097-134755000019",
+     "start": "2027-01-08T21:15:00",
+     "end": "2027-01-08T22:59:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-THE-BLACK-HOLE",
+   "title": "OK Computer: THE BLACK HOLE",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-THE-BLACK-HOLE",
+   "runtime": 98,
+   "rating": "PG",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-09",
+     "time": "11:15 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-THE-BLACK-HOLE/RS893030026355-134756000018",
+     "start": "2027-01-09T11:15:00",
+     "end": "2027-01-09T12:53:00"
+    }
+   ]
+  },
+  {
+   "slug": "TUTU",
+   "title": "TUTU",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/TUTU",
+   "runtime": 101,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-09",
+     "time": "5:00 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/TUTU/RS809500277474-134709000018",
+     "start": "2027-01-09T17:00:00",
+     "end": "2027-01-09T18:41:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-THE-LAWNMOWER-MAN",
+   "title": "OK Computer: THE LAWNMOWER MAN",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-THE-LAWNMOWER-MAN",
+   "runtime": 108,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-09",
+     "time": "9:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-THE-LAWNMOWER-MAN/RS417342468414-134757000019",
+     "start": "2027-01-09T21:15:00",
+     "end": "2027-01-09T23:03:00"
+    }
+   ]
+  },
+  {
+   "slug": "ISHIDA-Dance-Company-Presents-PARIS-TEXAS",
+   "title": "ISHIDA Dance Company Presents: PARIS, TEXAS",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/ISHIDA-Dance-Company-Presents-PARIS-TEXAS",
+   "runtime": 145,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-10",
+     "time": "3:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ISHIDA-Dance-Company-Presents-PARIS-TEXAS/PA11962-134822000017",
+     "start": "2027-01-10T15:15:00",
+     "end": "2027-01-10T17:40:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-SNEAKERS",
+   "title": "OK Computer: SNEAKERS",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-SNEAKERS",
+   "runtime": 126,
+   "rating": "PG-13",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-10",
+     "time": "3:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-SNEAKERS/RS610850174938-134758000019",
+     "start": "2027-01-10T15:30:00",
+     "end": "2027-01-10T17:36:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-THE-SOCIAL-NETWORK",
+   "title": "OK Computer: THE SOCIAL NETWORK",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-THE-SOCIAL-NETWORK",
+   "runtime": 121,
+   "rating": "PG13",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-10",
+     "time": "6:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-THE-SOCIAL-NETWORK/RS270988089673-134759000019",
+     "start": "2027-01-10T18:30:00",
+     "end": "2027-01-10T20:31:00"
+    },
+    {
+     "date": "2027-01-11",
+     "time": "9:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-THE-SOCIAL-NETWORK/RS270988089673-134812000019",
+     "start": "2027-01-11T21:30:00",
+     "end": "2027-01-11T23:31:00"
+    }
+   ]
+  },
+  {
+   "slug": "Cozy-Cinema-EVER-AFTER-A-CINDERELLA-STORY",
+   "title": "Cozy Cinema: EVER AFTER: A CINDERELLA STORY",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Cozy-Cinema-EVER-AFTER-A-CINDERELLA-STORY",
+   "runtime": 131,
+   "rating": "PG13",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-11",
+     "time": "7:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Cozy-Cinema-EVER-AFTER-A-CINDERELLA-STORY/RS334504118207-134760000018",
+     "start": "2027-01-11T19:15:00",
+     "end": "2027-01-11T21:26:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-THE-TERMINATOR",
+   "title": "OK Computer: THE TERMINATOR",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-THE-TERMINATOR",
+   "runtime": 108,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-12",
+     "time": "10:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-THE-TERMINATOR/TE28461-134761000017",
+     "start": "2027-01-12T22:15:00",
+     "end": "2027-01-13T00:03:00"
+    }
+   ]
+  },
+  {
+   "slug": "LOVE-LENSES---World-Premiere--Cast-and-Crew-QA",
+   "title": "LOVE LENSES - World Premiere + Cast and Crew Q&A",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/LOVE-LENSES---World-Premiere--Cast-and-Crew-QA",
+   "runtime": 48,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-13",
+     "time": "7:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/LOVE-LENSES---World-Premiere--Cast-and-Crew-QA/RS661621513563-134815000017",
+     "start": "2027-01-13T19:00:00",
+     "end": "2027-01-13T19:48:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-ROBOCOP",
+   "title": "OK Computer: ROBOCOP",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-ROBOCOP",
+   "runtime": 102,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-13",
+     "time": "9:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-ROBOCOP/RO1578-134762000017",
+     "start": "2027-01-13T21:30:00",
+     "end": "2027-01-13T23:12:00"
+    }
+   ]
+  },
+  {
+   "slug": "ALL-OF-A-SUDDEN",
+   "title": "ALL OF A SUDDEN",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/ALL-OF-A-SUDDEN",
+   "runtime": 196,
+   "rating": "PG-13",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-14",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134123000017",
+     "start": "2027-01-14T18:00:00",
+     "end": "2027-01-14T21:16:00"
+    },
+    {
+     "date": "2027-01-14",
+     "time": "9:30 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134124000018",
+     "start": "2027-01-14T21:30:00",
+     "end": "2027-01-15T00:46:00"
+    },
+    {
+     "date": "2027-01-15",
+     "time": "10:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134134000017",
+     "start": "2027-01-15T10:30:00",
+     "end": "2027-01-15T13:46:00"
+    },
+    {
+     "date": "2027-01-15",
+     "time": "2:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134136000018",
+     "start": "2027-01-15T14:15:00",
+     "end": "2027-01-15T17:31:00"
+    },
+    {
+     "date": "2027-01-15",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134138000017",
+     "start": "2027-01-15T18:00:00",
+     "end": "2027-01-15T21:16:00"
+    },
+    {
+     "date": "2027-01-15",
+     "time": "9:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134141000018",
+     "start": "2027-01-15T21:45:00",
+     "end": "2027-01-16T01:01:00"
+    },
+    {
+     "date": "2027-01-16",
+     "time": "11:00 AM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134149000018",
+     "start": "2027-01-16T11:00:00",
+     "end": "2027-01-16T14:16:00"
+    },
+    {
+     "date": "2027-01-16",
+     "time": "1:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134151000017",
+     "start": "2027-01-16T13:30:00",
+     "end": "2027-01-16T16:46:00"
+    },
+    {
+     "date": "2027-01-16",
+     "time": "6:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134153000019",
+     "start": "2027-01-16T18:00:00",
+     "end": "2027-01-16T21:16:00"
+    },
+    {
+     "date": "2027-01-16",
+     "time": "9:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134155000018",
+     "start": "2027-01-16T21:45:00",
+     "end": "2027-01-17T01:01:00"
+    },
+    {
+     "date": "2027-01-17",
+     "time": "10:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134167000017",
+     "start": "2027-01-17T10:30:00",
+     "end": "2027-01-17T13:46:00"
+    },
+    {
+     "date": "2027-01-17",
+     "time": "2:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134169000018",
+     "start": "2027-01-17T14:15:00",
+     "end": "2027-01-17T17:31:00"
+    },
+    {
+     "date": "2027-01-17",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134171000017",
+     "start": "2027-01-17T18:00:00",
+     "end": "2027-01-17T21:16:00"
+    },
+    {
+     "date": "2027-01-17",
+     "time": "9:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134173000018",
+     "start": "2027-01-17T21:45:00",
+     "end": "2027-01-18T01:01:00"
+    },
+    {
+     "date": "2027-01-18",
+     "time": "11:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134507000017",
+     "start": "2027-01-18T11:30:00",
+     "end": "2027-01-18T14:46:00"
+    },
+    {
+     "date": "2027-01-18",
+     "time": "2:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134512000018",
+     "start": "2027-01-18T14:15:00",
+     "end": "2027-01-18T17:31:00"
+    },
+    {
+     "date": "2027-01-18",
+     "time": "6:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134509000019",
+     "start": "2027-01-18T18:00:00",
+     "end": "2027-01-18T21:16:00"
+    },
+    {
+     "date": "2027-01-18",
+     "time": "9:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134514000018",
+     "start": "2027-01-18T21:45:00",
+     "end": "2027-01-19T01:01:00"
+    },
+    {
+     "date": "2027-01-19",
+     "time": "12:30 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134528000018",
+     "start": "2027-01-19T12:30:00",
+     "end": "2027-01-19T15:46:00"
+    },
+    {
+     "date": "2027-01-19",
+     "time": "5:00 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134531000018",
+     "start": "2027-01-19T17:00:00",
+     "end": "2027-01-19T20:16:00"
+    },
+    {
+     "date": "2027-01-19",
+     "time": "9:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134534000018",
+     "start": "2027-01-19T21:15:00",
+     "end": "2027-01-20T00:31:00"
+    },
+    {
+     "date": "2027-01-20",
+     "time": "11:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134538000017",
+     "start": "2027-01-20T11:30:00",
+     "end": "2027-01-20T14:46:00"
+    },
+    {
+     "date": "2027-01-20",
+     "time": "2:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134541000018",
+     "start": "2027-01-20T14:45:00",
+     "end": "2027-01-20T18:01:00"
+    },
+    {
+     "date": "2027-01-20",
+     "time": "6:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134544000019",
+     "start": "2027-01-20T18:00:00",
+     "end": "2027-01-20T21:16:00"
+    },
+    {
+     "date": "2027-01-20",
+     "time": "9:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134547000018",
+     "start": "2027-01-20T21:45:00",
+     "end": "2027-01-21T01:01:00"
+    },
+    {
+     "date": "2027-01-21",
+     "time": "11:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134551000017",
+     "start": "2027-01-21T11:30:00",
+     "end": "2027-01-21T14:46:00"
+    },
+    {
+     "date": "2027-01-21",
+     "time": "1:45 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ALL-OF-A-SUDDEN/RS226072146437-134554000018",
+     "start": "2027-01-21T13:45:00",
+     "end": "2027-01-21T17:01:00"
+    }
+   ]
+  },
+  {
+   "slug": "Phantom-Fest-INSECTASY",
+   "title": "Phantom Fest: INSECTASY",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Phantom-Fest-INSECTASY",
+   "runtime": 83,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-14",
+     "time": "10:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Phantom-Fest-INSECTASY/RS416703769621-134782000019",
+     "start": "2027-01-14T22:00:00",
+     "end": "2027-01-14T23:23:00"
+    }
+   ]
+  },
+  {
+   "slug": "Phantom-Fest-AMOGHA-NA-Premiere---YOU-ARE-THE-FILM-Texas-Premiere-Double-Feature",
+   "title": "Phantom Fest: AMOGHA (NA Premiere) +  YOU ARE THE FILM (Texas Premiere) Double Feature",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Phantom-Fest-AMOGHA-NA-Premiere---YOU-ARE-THE-FILM-Texas-Premiere-Double-Feature",
+   "runtime": 120,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-15",
+     "time": "1:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Phantom-Fest-AMOGHA-NA-Premiere---YOU-ARE-THE-FILM-Texas-Premiere-Double-Feature/RS585767707745-134817000019",
+     "start": "2027-01-15T13:00:00",
+     "end": "2027-01-15T15:00:00"
+    }
+   ]
+  },
+  {
+   "slug": "PHANTOM-FEST-Enter-the-Woo-niverse-A-FACEOFF-30th-Anniversary-Screening--Blowout",
+   "title": "PHANTOM FEST: Enter the Woo-niverse: A FACE/OFF 30th Anniversary Screening & Blowout",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/PHANTOM-FEST-Enter-the-Woo-niverse-A-FACEOFF-30th-Anniversary-Screening--Blowout",
+   "runtime": 139,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-15",
+     "time": "7:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/PHANTOM-FEST-Enter-the-Woo-niverse-A-FACEOFF-30th-Anniversary-Screening--Blowout/RS228043140119-134819000019",
+     "start": "2027-01-15T19:00:00",
+     "end": "2027-01-15T21:19:00"
+    }
+   ]
+  },
+  {
+   "slug": "Phantom-Fest-YOU-ARE-NOW-ENTERING-THE-CRITTER-DIMENSION",
+   "title": "Phantom Fest: YOU ARE NOW ENTERING THE CRITTER DIMENSION",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Phantom-Fest-YOU-ARE-NOW-ENTERING-THE-CRITTER-DIMENSION",
+   "runtime": 60,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-16",
+     "time": "1:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Phantom-Fest-YOU-ARE-NOW-ENTERING-THE-CRITTER-DIMENSION/RS623589743670-134785000019",
+     "start": "2027-01-16T13:00:00",
+     "end": "2027-01-16T14:00:00"
+    }
+   ]
+  },
+  {
+   "slug": "Phantom-Fest-SUSPIRIA-with-Live-Score",
+   "title": "Phantom Fest: SUSPIRIA with Live Score",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Phantom-Fest-SUSPIRIA-with-Live-Score",
+   "runtime": 99,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-16",
+     "time": "7:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Phantom-Fest-SUSPIRIA-with-Live-Score/RS963797997166-134784000017",
+     "start": "2027-01-16T19:30:00",
+     "end": "2027-01-16T21:09:00"
+    }
+   ]
+  },
+  {
+   "slug": "Phantom-Fest-REMOTE-Houston-Premiere--QA-with-director-Steven-DeGennaro",
+   "title": "Phantom Fest: REMOTE (Houston Premiere) + Q&A with director Steven DeGennaro",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Phantom-Fest-REMOTE-Houston-Premiere--QA-with-director-Steven-DeGennaro",
+   "runtime": 120,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-17",
+     "time": "2:00 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Phantom-Fest-REMOTE-Houston-Premiere--QA-with-director-Steven-DeGennaro/RS242958976262-134820000019",
+     "start": "2027-01-17T14:00:00",
+     "end": "2027-01-17T16:00:00"
+    }
+   ]
+  },
+  {
+   "slug": "EDIE-ARNOLD-IS-A-LOSER-with-Filmmaker-QA",
+   "title": "EDIE ARNOLD IS A LOSER with Filmmaker Q&A",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/EDIE-ARNOLD-IS-A-LOSER-with-Filmmaker-QA",
+   "runtime": 73,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-18",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/EDIE-ARNOLD-IS-A-LOSER-with-Filmmaker-QA/RS638131352127-134712000017",
+     "start": "2027-01-18T19:15:00",
+     "end": "2027-01-18T20:28:00"
+    }
+   ]
+  },
+  {
+   "slug": "Advance-Screening-TANGLES---Presented-by-the-Queer-Movie-Club",
+   "title": "Advance Screening: TANGLES - Presented by the Queer Movie Club",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Advance-Screening-TANGLES---Presented-by-the-Queer-Movie-Club",
+   "runtime": 102,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-19",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Advance-Screening-TANGLES---Presented-by-the-Queer-Movie-Club/RS214722799410-134823000017",
+     "start": "2027-01-19T19:15:00",
+     "end": "2027-01-19T20:57:00"
+    }
+   ]
+  },
+  {
+   "slug": "Cinema-Spelunking--18",
+   "title": "Cinema Spelunking # 18",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Cinema-Spelunking--18",
+   "runtime": 120,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-19",
+     "time": "10:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Cinema-Spelunking--18/RS967695164432-134765000017",
+     "start": "2027-01-19T22:15:00",
+     "end": "2027-01-20T00:15:00"
+    }
+   ]
+  },
+  {
+   "slug": "French-Premiere-Presents-CLAUDE-MR-MISTIF",
+   "title": "French Premiere Presents: CLAUDE (MR MISTIF)",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/French-Premiere-Presents-CLAUDE-MR-MISTIF",
+   "runtime": 91,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-20",
+     "time": "7:00 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/French-Premiere-Presents-CLAUDE-MR-MISTIF/RS253420339574-134821000018",
+     "start": "2027-01-20T19:00:00",
+     "end": "2027-01-20T20:31:00"
+    }
+   ]
+  },
+  {
+   "slug": "FILMMAKER-SHOWCASE-0127",
+   "title": "FILMMAKER SHOWCASE 0127",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/FILMMAKER-SHOWCASE-0127",
+   "runtime": 120,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-20",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/FILMMAKER-SHOWCASE-0127/RS160421164393-134713000017",
+     "start": "2027-01-20T19:15:00",
+     "end": "2027-01-20T21:15:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-GHOST-IN-THE-SHELL",
+   "title": "OK Computer: GHOST IN THE SHELL",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-GHOST-IN-THE-SHELL",
+   "runtime": 83,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-21",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-GHOST-IN-THE-SHELL/RS152089937244-134766000017",
+     "start": "2027-01-21T19:15:00",
+     "end": "2027-01-21T20:38:00"
+    }
+   ]
+  },
+  {
+   "slug": "TANGLES",
+   "title": "TANGLES",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/TANGLES",
+   "runtime": 102,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-21",
+     "time": "7:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/TANGLES/RS484368314815-134563000019",
+     "start": "2027-01-21T19:45:00",
+     "end": "2027-01-21T21:27:00"
+    },
+    {
+     "date": "2027-01-22",
+     "time": "7:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/TANGLES/RS484368314815-134576000019",
+     "start": "2027-01-22T19:15:00",
+     "end": "2027-01-22T20:57:00"
+    },
+    {
+     "date": "2027-01-23",
+     "time": "6:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/TANGLES/RS484368314815-134590000019",
+     "start": "2027-01-23T18:30:00",
+     "end": "2027-01-23T20:12:00"
+    },
+    {
+     "date": "2027-01-24",
+     "time": "6:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/TANGLES/RS484368314815-134603000019",
+     "start": "2027-01-24T18:45:00",
+     "end": "2027-01-24T20:27:00"
+    },
+    {
+     "date": "2027-01-25",
+     "time": "6:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/TANGLES/RS484368314815-134718000019",
+     "start": "2027-01-25T18:45:00",
+     "end": "2027-01-25T20:27:00"
+    },
+    {
+     "date": "2027-01-26",
+     "time": "6:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/TANGLES/RS484368314815-134720000019",
+     "start": "2027-01-26T18:45:00",
+     "end": "2027-01-26T20:27:00"
+    },
+    {
+     "date": "2027-01-27",
+     "time": "6:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/TANGLES/RS484368314815-134642000019",
+     "start": "2027-01-27T18:45:00",
+     "end": "2027-01-27T20:27:00"
+    },
+    {
+     "date": "2027-01-28",
+     "time": "4:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/TANGLES/RS484368314815-134652000019",
+     "start": "2027-01-28T16:45:00",
+     "end": "2027-01-28T18:27:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-HACKERS",
+   "title": "OK Computer: HACKERS",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-HACKERS",
+   "runtime": 107,
+   "rating": "PG-13",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-22",
+     "time": "10:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-HACKERS/RS617875243674-134768000017",
+     "start": "2027-01-22T22:15:00",
+     "end": "2027-01-23T00:02:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-BIG-HERO-6",
+   "title": "OK Computer: BIG HERO 6",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-BIG-HERO-6",
+   "runtime": 102,
+   "rating": "PG",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-23",
+     "time": "11:00 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-BIG-HERO-6/RS173081020129-134770000017",
+     "start": "2027-01-23T11:00:00",
+     "end": "2027-01-23T12:42:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-EVILSPEAK",
+   "title": "OK Computer: EVILSPEAK",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-EVILSPEAK",
+   "runtime": 97,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-23",
+     "time": "10:15 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-EVILSPEAK/RS688841784338-134772000018",
+     "start": "2027-01-23T22:15:00",
+     "end": "2027-01-23T23:52:00"
+    }
+   ]
+  },
+  {
+   "slug": "ROCKY-HORROR-PICTURE-SHOW-with-The-Royal-Mystic-Order-of-CHAOS",
+   "title": "ROCKY HORROR PICTURE SHOW with The Royal Mystic Order of CHAOS",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/ROCKY-HORROR-PICTURE-SHOW-with-The-Royal-Mystic-Order-of-CHAOS",
+   "runtime": 100,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-23",
+     "time": "11:59 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/ROCKY-HORROR-PICTURE-SHOW-with-The-Royal-Mystic-Order-of-CHAOS/LE27632-134773000017",
+     "start": "2027-01-23T23:59:00",
+     "end": "2027-01-24T01:39:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-BLADE-RUNNER-THE-FINAL-CUT-Presented-by-Bedrock-City-Comics-Co",
+   "title": "OK Computer: BLADE RUNNER: THE FINAL CUT (Presented by Bedrock City Comics Co)",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-BLADE-RUNNER-THE-FINAL-CUT-Presented-by-Bedrock-City-Comics-Co",
+   "runtime": 118,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-24",
+     "time": "3:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-BLADE-RUNNER-THE-FINAL-CUT-Presented-by-Bedrock-City-Comics-Co/RS259065074839-134774000017",
+     "start": "2027-01-24T15:00:00",
+     "end": "2027-01-24T16:58:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-BLADE-RUNNER-2049-Presented-by-Bedrock-City-Comics-Co",
+   "title": "OK Computer: BLADE RUNNER 2049 (Presented by Bedrock City Comics Co)",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-BLADE-RUNNER-2049-Presented-by-Bedrock-City-Comics-Co",
+   "runtime": 164,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-24",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-BLADE-RUNNER-2049-Presented-by-Bedrock-City-Comics-Co/RS253037980329-134775000017",
+     "start": "2027-01-24T18:00:00",
+     "end": "2027-01-24T20:44:00"
+    }
+   ]
+  },
+  {
+   "slug": "New-Restoration-CECIL-B-DEMENTED",
+   "title": "New Restoration: CECIL B. DEMENTED",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/New-Restoration-CECIL-B-DEMENTED",
+   "runtime": 88,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-25",
+     "time": "7:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/New-Restoration-CECIL-B-DEMENTED/RS631222801738-134809000017",
+     "start": "2027-01-25T19:30:00",
+     "end": "2027-01-25T20:58:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-JOHNNY-MNEMONIC-IN-BLACK-AND-WHITE",
+   "title": "OK Computer: JOHNNY MNEMONIC: IN BLACK AND WHITE",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-JOHNNY-MNEMONIC-IN-BLACK-AND-WHITE",
+   "runtime": 96,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-26",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-JOHNNY-MNEMONIC-IN-BLACK-AND-WHITE/RS863194648189-134776000017",
+     "start": "2027-01-26T19:15:00",
+     "end": "2027-01-26T20:51:00"
+    }
+   ]
+  },
+  {
+   "slug": "CABALI-AND-THE-TIKI-MUG-OBSESSION-with-Filmmaker-QA",
+   "title": "CABALI AND THE TIKI MUG OBSESSION with Filmmaker Q&A",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/CABALI-AND-THE-TIKI-MUG-OBSESSION-with-Filmmaker-QA",
+   "runtime": 96,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-27",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/CABALI-AND-THE-TIKI-MUG-OBSESSION-with-Filmmaker-QA/RS114323594527-134714000017",
+     "start": "2027-01-27T19:15:00",
+     "end": "2027-01-27T20:51:00"
+    }
+   ]
+  },
+  {
+   "slug": "CAMERON-WINTER-AT-CARNEGIE-HALL",
+   "title": "CAMERON WINTER AT CARNEGIE HALL",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/CAMERON-WINTER-AT-CARNEGIE-HALL",
+   "runtime": 82,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-28",
+     "time": "7:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/CAMERON-WINTER-AT-CARNEGIE-HALL/RS57224283794-134788000017",
+     "start": "2027-01-28T19:00:00",
+     "end": "2027-01-28T20:22:00"
+    }
+   ]
+  },
+  {
+   "slug": "THE-BULLDOGS-with-Filmmaker-QA",
+   "title": "THE BULLDOGS with Filmmaker Q&A",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/THE-BULLDOGS-with-Filmmaker-QA",
+   "runtime": 84,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-28",
+     "time": "7:30 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/THE-BULLDOGS-with-Filmmaker-QA/RS862339029543-134715000019",
+     "start": "2027-01-28T19:30:00",
+     "end": "2027-01-28T20:54:00"
+    }
+   ]
+  },
+  {
+   "slug": "LIGHT-PILLAR",
+   "title": "LIGHT PILLAR",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/LIGHT-PILLAR",
+   "runtime": 90,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-29",
+     "time": "6:30 PM",
+     "aud": "2",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/LIGHT-PILLAR/RS267131671400-134672000018",
+     "start": "2027-01-29T18:30:00",
+     "end": "2027-01-29T20:00:00"
+    }
+   ]
+  },
+  {
+   "slug": "JANE-ELLIOT-AGAINST-THE-WORLD",
+   "title": "JANE ELLIOT AGAINST THE WORLD",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/JANE-ELLIOT-AGAINST-THE-WORLD",
+   "runtime": 104,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-29",
+     "time": "7:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/JANE-ELLIOT-AGAINST-THE-WORLD/RS132181997254-134716000017",
+     "start": "2027-01-29T19:15:00",
+     "end": "2027-01-29T20:59:00"
+    },
+    {
+     "date": "2027-01-30",
+     "time": "2:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/JANE-ELLIOT-AGAINST-THE-WORLD/RS132181997254-134805000017",
+     "start": "2027-01-30T14:15:00",
+     "end": "2027-01-30T15:59:00"
+    }
+   ]
+  },
+  {
+   "slug": "UGLY-CRY",
+   "title": "UGLY CRY",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/UGLY-CRY",
+   "runtime": 94,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-29",
+     "time": "10:15 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/UGLY-CRY/RS177544825059-134710000019",
+     "start": "2027-01-29T22:15:00",
+     "end": "2027-01-29T23:49:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-THE-WILD-ROBOT",
+   "title": "OK Computer: THE WILD ROBOT",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-THE-WILD-ROBOT",
+   "runtime": 101,
+   "rating": "PG",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-30",
+     "time": "11:30 AM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-THE-WILD-ROBOT/RS184479523157-134778000017",
+     "start": "2027-01-30T11:30:00",
+     "end": "2027-01-30T13:11:00"
+    }
+   ]
+  },
+  {
+   "slug": "New-Restoration-GOODBYE-SOUTH-GOODBYE",
+   "title": "New Restoration: GOODBYE, SOUTH GOODBYE",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/New-Restoration-GOODBYE-SOUTH-GOODBYE",
+   "runtime": 116,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-30",
+     "time": "3:45 PM",
+     "aud": "3",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/New-Restoration-GOODBYE-SOUTH-GOODBYE/RS697739707385-134801000019",
+     "start": "2027-01-30T15:45:00",
+     "end": "2027-01-30T17:41:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-DIRE-DUPLICITY",
+   "title": "OK Computer: DIRE DUPLICITY",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-DIRE-DUPLICITY",
+   "runtime": 93,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-30",
+     "time": "9:45 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-DIRE-DUPLICITY/RS345942530693-134779000017",
+     "start": "2027-01-30T21:45:00",
+     "end": "2027-01-30T23:18:00"
+    }
+   ]
+  },
+  {
+   "slug": "OK-Computer-2001-A-SPACE-ODYSSEY",
+   "title": "OK Computer: 2001: A SPACE ODYSSEY",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/OK-Computer-2001-A-SPACE-ODYSSEY",
+   "runtime": 149,
+   "rating": "G",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-31",
+     "time": "2:15 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/OK-Computer-2001-A-SPACE-ODYSSEY/2017812-134780000017",
+     "start": "2027-01-31T14:15:00",
+     "end": "2027-01-31T16:44:00"
+    }
+   ]
+  },
+  {
+   "slug": "Poison-Girl-Presents-DIVA",
+   "title": "Poison Girl Presents: DIVA",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Poison-Girl-Presents-DIVA",
+   "runtime": 127,
+   "rating": "R",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-01-31",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Poison-Girl-Presents-DIVA/RS938921642845-134781000017",
+     "start": "2027-01-31T18:00:00",
+     "end": "2027-01-31T20:07:00"
+    }
+   ]
+  },
+  {
+   "slug": "Live-Event-HUNTING-THE-IRISH-HEIRESS",
+   "title": "Live Event: HUNTING THE IRISH HEIRESS",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/Live-Event-HUNTING-THE-IRISH-HEIRESS",
+   "runtime": 90,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-02-03",
+     "time": "7:30 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/Live-Event-HUNTING-THE-IRISH-HEIRESS/RS522427697894-134281000017",
+     "start": "2027-02-03T19:30:00",
+     "end": "2027-02-03T21:00:00"
+    }
+   ]
+  },
+  {
+   "slug": "FROGMAN--FROGMAN-RETURNS--QA-w-Anthony-Cousins",
+   "title": "FROGMAN & FROGMAN RETURNS + Q&A w/ Anthony Cousins",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/FROGMAN--FROGMAN-RETURNS--QA-w-Anthony-Cousins",
+   "runtime": 159,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-02-07",
+     "time": "6:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/FROGMAN--FROGMAN-RETURNS--QA-w-Anthony-Cousins/RS141852223477-134824000017",
+     "start": "2027-02-07T18:00:00",
+     "end": "2027-02-07T20:39:00"
+    }
+   ]
+  },
+  {
+   "slug": "BRAINS-ON-LIVE-YOUR-BRAIN-IS-MAGIC",
+   "title": "BRAINS ON LIVE: YOUR BRAIN IS MAGIC",
+   "link": "https://www.theriveroakstheatre.com/movie/RiverOaks/BRAINS-ON-LIVE-YOUR-BRAIN-IS-MAGIC",
+   "runtime": 120,
+   "rating": "NR",
+   "description": null,
+   "poster_url": null,
+   "showings": [
+    {
+     "date": "2027-04-17",
+     "time": "4:00 PM",
+     "aud": "1",
+     "sold_out": false,
+     "ticket": "https://www.theriveroakstheatre.com/movies/RiverOaks/BRAINS-ON-LIVE-YOUR-BRAIN-IS-MAGIC/RS865611752707-134786000017",
+     "start": "2027-04-17T16:00:00",
+     "end": "2027-04-17T18:00:00"
+    }
+   ]
+  }
+ ]
+}
