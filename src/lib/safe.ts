@@ -52,6 +52,13 @@ export function safePoster(url: unknown): string | null {
   return safeHttps(url);
 }
 
+export function cleanSeat(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const seat = value.replace(/\s+/g, "").toUpperCase();
+  if (!/^[A-Z]{1,3}\d{1,3}$/.test(seat)) return null;
+  return seat;
+}
+
 export function safeShareToken(value: unknown): string | null {
   if (typeof value !== "string") return null;
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(value)) return null;

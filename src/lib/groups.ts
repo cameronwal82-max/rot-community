@@ -36,8 +36,9 @@ export async function groupState(group: GroupRow, profile: Profile) {
     profile_id: string;
     status: "going" | "interested";
     display_name: string;
+    seat: string | null;
   }>(
-    `select a.showing_id, a.profile_id, a.status, p.display_name
+    `select a.showing_id, a.profile_id, a.status, a.seat, p.display_name
      from attendance a join profiles p on p.id = a.profile_id
      where a.group_id = $1`,
     [group.id],
