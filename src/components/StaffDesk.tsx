@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { APP_NAME, NOTICE } from "@/lib/constants";
-import { api, appPath, clearStaffSession } from "@/lib/clientApi";
+import { api, appPath, clearStaffSession, groupShareUrl } from "@/lib/clientApi";
 
 type Overview = {
   role: "admin" | "coadmin";
   members: { id: string; display_name: string; groups: string }[];
-  groups: { id: string; name: string; share_token?: string; members: string }[];
+  groups: { id: string; name: string; share_token?: string; members: string; isDefault?: boolean }[];
   messages: { id: string; group_name: string; display_name: string; body: string }[];
   recommendations: { id: string; group_name: string; display_name: string; title: string; note: string | null }[];
   tickets: { id: string; display_name: string; note: string | null; movie_title: string | null; time_label: string | null }[];
@@ -209,23 +209,37 @@ export function StaffDesk({ mode }: { mode: "admin" | "coadmin" }) {
                 </div>
                 <div className="share-card">
                   <h3>Share links</h3>
-                  {overview.groups.map((group) => (
-                    <div className="plan-row" key={group.id}>
-                      <strong>{group.name}</strong>
-                      <p className="share">{group.share_token}</p>
-                      <button
-                        className="ghost"
-                        type="button"
-                        onClick={() =>
-                          void act({ action: "rotate-share", groupId: group.id })
-                            .then((result) => setNote(`New share token: ${String(result.shareToken ?? "")}`))
-                            .catch((err) => setError(err.message))
-                        }
-                      >
-                        Make a new share link
-                      </button>
-                    </div>
-                  ))}
+                  {overview.groups.map((group) => {
+                    const mainGroup = Boolean(group.isDefault);
+                    const shareLink = group.share_token ? groupShareUrl(group.share_token, mainGroup) : "";
+                    return (
+                      <div className="plan-row" key={group.id}>
+                        <strong>{mainGroup ? "ROT Community (main group)" : "ROT Community (separate group)"}</strong>
+                        <p className="hint">
+                          {mainGroup
+                            ? "Everyone who joins now goes here. This is the link to share."
+                            : group.name && group.name !== "ROT Community"
+                              ? `This group is separate from the main group. Its saved name is ${group.name}.`
+                              : "This group is separate from the main group."}
+                        </p>
+                        {shareLink ? <p className="share">{shareLink}</p> : null}
+                        <button
+                          className="ghost"
+                          type="button"
+                          onClick={() =>
+                            void act({ action: "rotate-share", groupId: group.id })
+                              .then((result) => {
+                                const token = String(result.shareToken ?? "");
+                                setNote(token ? `New share link: ${groupShareUrl(token, mainGroup)}` : "Share link updated");
+                              })
+                              .catch((err) => setError(err.message))
+                          }
+                        >
+                          Make a new share link
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="share-card">

@@ -32,6 +32,9 @@ export async function GET() {
      group by g.id
      order by g.created_at`,
   );
+  const defaultGroup = await sql<{ value: string }>("select value from app_meta where key = $1", ["default_group_id"]);
+  const defaultGroupId = defaultGroup[0]?.value ?? "";
+  const labeledGroups = groups.map((group) => ({ ...group, isDefault: group.id === defaultGroupId }));
 
   const messages = await sql<{
     id: string;
@@ -95,7 +98,7 @@ export async function GET() {
   return json({
     role: staff.role,
     members,
-    groups: staff.role === "admin" ? groups : groups.map(({ share_token, ...rest }) => rest),
+    groups: staff.role === "admin" ? labeledGroups : labeledGroups.map(({ share_token, ...rest }) => rest),
     messages,
     recommendations,
     tickets,

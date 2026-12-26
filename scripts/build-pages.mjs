@@ -59,6 +59,13 @@ export default function Page() {
   <head>
     <meta charset="utf-8" />
     <title>ROT Community</title>
+    <meta property="og:title" content="ROT Community" />
+    <meta property="og:image" content="https://cameronwal82-max.github.io/rot-community/rot-community-cover.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://cameronwal82-max.github.io/rot-community/rot-community-cover.jpg" />
     <script>
       const base = "/rot-community";
       const path = location.pathname;

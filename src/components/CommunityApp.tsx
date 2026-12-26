@@ -1226,7 +1226,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         <div className="browse-shell" id="main">
           <header className="home-banner">
             <div className="home-banner-photo">
-              <img src={assetUrl("/og.jpg")} alt="Red theater seats facing a glowing screen" />
+              <img src={assetUrl("/rot-community-cover.jpg")} alt="ROT Community, red theater seats facing a glowing screen" />
             </div>
             <div className="home-banner-bar">
               <div className="home-banner-copy">
