@@ -62,7 +62,11 @@ export function toSqliteSql(sql: string): string {
     .replace(/add column if not exists/gi, "add column")
     .replace(/default now\(\)/gi, "default (datetime('now'))")
     .replace(/\btrue\b/gi, "1")
-    .replace(/\bfalse\b/gi, "0");
+    .replace(/\bfalse\b/gi, "0")
+    .replace(
+      /cast\(extract\(year from \(created_at at time zone 'America\/Chicago'\)\) as integer\)/gi,
+      "cast(substr(created_at, 1, 4) as integer)",
+    );
 }
 
 function sqliteUpsert(statement: string): string {
