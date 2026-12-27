@@ -7,6 +7,8 @@ export type ProgressItem = {
   seen?: number;
   movie?: string;
   prestige?: number;
+  month?: string;
+  need?: number;
 };
 
 export const PROGRESS_ITEMS: ProgressItem[] = [
@@ -50,7 +52,14 @@ export function progressItem(id: string): ProgressItem | undefined {
   return PROGRESS_ITEMS.find((item) => item.id === id);
 }
 
-export function progressUnlocked(item: ProgressItem, seen: number, movies: Set<string>, prestige = 0): boolean {
+export function progressUnlocked(
+  item: ProgressItem,
+  seen: number,
+  movies: Set<string>,
+  prestige = 0,
+  months: Record<string, number> = {},
+): boolean {
+  if (item.month) return (months[item.month] ?? 0) >= (item.need ?? 3);
   if (item.seen && seen < item.seen) return false;
   if (item.movie && !movies.has(item.movie)) return false;
   if (item.prestige && prestige < item.prestige) return false;
@@ -58,6 +67,9 @@ export function progressUnlocked(item: ProgressItem, seen: number, movies: Set<s
 }
 
 export function progressHint(item: ProgressItem, movieName?: string): string {
+  if (item.month === "2026-12") return `See ${item.need ?? 3} movies in December 2026`;
+  if (item.month === "2027-01") return `See ${item.need ?? 3} movies in January 2027`;
+  if (item.month) return `See ${item.need ?? 3} movies in ${item.month}`;
   if (item.movie) return `Watch ${movieName || "this movie"}`;
   if (item.prestige) return `Reach Prestige ${item.prestige}`;
   if (item.seen === 50) return "See 50 movies";

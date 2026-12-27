@@ -5,6 +5,7 @@ import { assertSameOrigin, bad, json } from "@/lib/http";
 import { currentProfile } from "@/lib/session";
 import { creditMovieSeen, reverseMovieActivity, togetherOptions, type ExtraReason } from "@/lib/activity";
 import { creditSeen } from "@/lib/shop";
+import { requireSolvedFact } from "@/lib/seenFacts";
 import { chicagoYear } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     year?: number;
     profileId?: string;
     exception?: string;
+    challengeId?: string;
   } | null;
   if (body?.profileId && body.profileId !== profile.id) {
     return bad("You can only change your own watched list", 403);
@@ -35,6 +37,18 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     const year = Number(body.year ?? chicagoYear());
     const current = chicagoYear();
     if (!Number.isInteger(year) || year < 1900 || year > current) return bad("Choose a year");
+    const already = await sql("select 1 from watched where group_id = $1 and profile_id = $2 and movie_slug = $3", [
+      group.id,
+      profile.id,
+      movieSlug,
+    ]);
+    if (!already.length) {
+      try {
+        await requireSolvedFact(profile.id, movieSlug, body.challengeId ?? "");
+      } catch (error) {
+        return bad(error instanceof Error ? error.message : "Answer a fact about this movie first.");
+      }
+    }
     await sql(
       `insert into watched (group_id, profile_id, movie_slug, seen_year) values ($1,$2,$3,$4)
        on conflict (group_id, profile_id, movie_slug) do update set seen_year = excluded.seen_year`,

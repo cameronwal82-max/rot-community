@@ -1,4 +1,19 @@
+import { assetUrl } from "@/lib/clientApi";
+import { designForEmblem } from "@/lib/designCatalog";
+
 export function MovieEmblem({ emblem, size = 56 }: { emblem: string; size?: number }) {
+  const design = designForEmblem(emblem);
+  if (design) {
+    return (
+      <img
+        className={`movie-emblem design-emblem`}
+        src={assetUrl(design.emblemSrc)}
+        alt=""
+        width={size}
+        height={size}
+      />
+    );
+  }
   const gold = "#e4c27a";
   const cream = "#fff4dc";
   const red = "#8b1e2d";

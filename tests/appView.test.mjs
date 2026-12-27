@@ -72,6 +72,14 @@ test("community who's going and members restore from a direct link", () => {
   assert.equal(readView("?focus=going").focus, "chat");
 });
 
+test("the seen-fact dialog restores from the query string and pushes history", () => {
+  const movie = { ...defaultView(), movie: "DUNE-PART-THREE" };
+  const fact = { ...movie, dialog: "fact" };
+  assert.equal(readView("?movie=DUNE-PART-THREE&dialog=fact").dialog, "fact");
+  assert.equal(historyAction(movie, fact), "push");
+  assert.equal(historyAction(fact, movie), "replace");
+});
+
 test("keeps a share token when writing the dashboard view", () => {
   const search = viewSearch({ ...defaultView(), tab: "community", dialog: "join" }, "?token=abc");
   assert.match(search, /token=abc/);

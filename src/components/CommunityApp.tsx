@@ -9,7 +9,7 @@ import { destinationName, isExternalHref, splitMessageLinks } from "@/lib/extern
 import { prefersReducedMotion, TheaterFx, type FxBurst } from "@/components/TheaterFx";
 import { AvatarPicker, compressPhoto } from "@/components/AvatarPicker";
 import { EmblemPicker } from "@/components/EmblemPicker";
-import { PlayerCard } from "@/components/PlayerCard";
+import { PlayerCard, cardClass } from "@/components/PlayerCard";
 import { MovieEmblem } from "@/components/MovieEmblem";
 import { AvatarFace } from "@/components/CharacterMark";
 import { GamerTicket, actualName } from "@/components/GamerTicket";
@@ -24,6 +24,8 @@ import { SHOP_ITEMS } from "@/lib/shopCatalog";
 import { compareCounterItems, planNeedsTicket } from "@/lib/counterFlow";
 import { googleCalendarUrl } from "@/lib/calendar";
 import { addMinutes, chicagoToday, chicagoYear, formatChicagoStamp, formatDay, formatMonth, formatWeek, weekStartSunday } from "@/lib/time";
+import { designForCard, designKey, liveTagNeeded, MONTH_REWARDS, monthRewardLabel } from "@/lib/designCatalog";
+import { progressHint, progressUnlocked } from "@/lib/progression";
 
 type Profile = {
   id: string;
@@ -145,8 +147,9 @@ type ShopState = {
   equipped: Record<string, string>;
   custom: { kind: string; label: string; color: string; icon: string } | null;
   items?: { id: string; slot: string; name: string; cost: number; seen?: number; movie?: string }[];
-  progress?: { id: string; slot: "title" | "emblem" | "card"; name: string; seen?: number; movie?: string; prestige?: number }[];
+  progress?: { id: string; slot: "title" | "emblem" | "card"; name: string; seen?: number; movie?: string; prestige?: number; month?: string; need?: number }[];
   prestige?: number;
+  months?: Record<string, number>;
 };
 
 type MovieUnlock = {
@@ -246,7 +249,7 @@ function Avatar({
       </span>
       {rankEmblem ? (
         <span className="rank-badge">
-          <RankEmblem emblem={rankEmblem} size={Math.max(12, Math.round(size * 0.42))} />
+          <RankEmblem emblem={rankEmblem} size={Math.max(18, Math.round(size * 0.52))} />
         </span>
       ) : null}
     </span>
@@ -298,6 +301,8 @@ function MemberFace({
   background,
   rankEmblem,
   rankLabel,
+  emblem,
+  card,
   compact = false,
 }: {
   member: Pick<Profile, "display_name" | "first_name" | "nickname" | "tag_style" | "avatar_emoji" | "avatar_color" | "avatar_photo">;
@@ -306,11 +311,27 @@ function MemberFace({
   background?: string;
   rankEmblem?: string;
   rankLabel?: string;
+  emblem?: string;
+  card?: string;
   compact?: boolean;
 }) {
+  const design = designForCard(card);
+  if (design) {
+    const showEmblem = Boolean(emblem && designKey(emblem) !== design.id);
+    return (
+      <span className={`member-id illustrated ${compact ? "compact" : ""}`}>
+        <img className={`calling-card-image ${compact ? "compact" : ""}`} src={assetUrl(design.cardSrc)} alt="" />
+        {showEmblem ? <MovieEmblem emblem={emblem || "ticket"} size={compact ? 36 : 48} /> : null}
+        <span className="member-real-name">{actualName(member)}</span>
+        {rankLabel ? <span className="rank-chip">{rankLabel}</span> : null}
+        {liveTagNeeded(member.nickname, card) ? <GamerTicket tag={member.nickname} compact={compact} /> : null}
+      </span>
+    );
+  }
   return (
     <span className={`member-id ${compact ? "compact" : ""}`}>
       <Avatar profile={member} size={size} frame={frame} rankEmblem={rankEmblem} />
+      {emblem ? <MovieEmblem emblem={emblem} size={compact ? 32 : 40} /> : null}
       <span className="member-real-name">{actualName(member)}</span>
       {rankLabel ? <span className="rank-chip">{rankLabel}</span> : null}
       <GamerTicket tag={member.nickname} compact={compact} />
@@ -337,12 +358,14 @@ function AttendeeFaces({
   rows,
   members,
   stats,
+  looks,
   limit = 4,
   onOpen,
 }: {
   rows: Attendance[];
   members: Profile[];
   stats?: Record<string, ActivityStats>;
+  looks?: Record<string, ShopLook>;
   limit?: number;
   onOpen?: (profileId: string) => void;
 }) {
@@ -358,10 +381,17 @@ function AttendeeFaces({
         const body = (
           <>
             <span className="attendee-who">
-              <Avatar profile={face} size={28} rankEmblem={rank.emblem} />
+              {designForCard(looks?.[row.profile_id]?.card) ? (
+                <img className="calling-card-image compact" src={assetUrl(designForCard(looks?.[row.profile_id]?.card)!.cardSrc)} alt="" />
+              ) : (
+                <>
+                  <Avatar profile={face} size={36} rankEmblem={rank.emblem} />
+                  <MovieEmblem emblem={looks?.[row.profile_id]?.emblem || "ticket"} size={32} />
+                </>
+              )}
               <span className="member-real-name">{actualName(face)}</span>
               <span className="rank-chip">{rank.label}</span>
-              <GamerTicket tag={face.nickname} compact />
+              {liveTagNeeded(face.nickname, looks?.[row.profile_id]?.card) ? <GamerTicket tag={face.nickname} compact /> : designForCard(looks?.[row.profile_id]?.card) ? null : <GamerTicket tag={face.nickname} compact />}
             </span>
             <span className="attendee-status">{attendeeStatus(row)}</span>
           </>
@@ -423,6 +453,14 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [photoPreview, setPhotoPreview] = useState("");
   const [seenYear, setSeenYear] = useState(chicagoYear());
   const [seenPick, setSeenPick] = useState("");
+  const [factOpen, setFactOpen] = useState(false);
+  const [factMovie, setFactMovie] = useState("");
+  const [factChallenge, setFactChallenge] = useState<{ challengeId: string; prompt: string; choices: { id: string; label: string }[]; hint?: string } | null>(null);
+  const [factHint, setFactHint] = useState("");
+  const [factChoice, setFactChoice] = useState("");
+  const [factPassed, setFactPassed] = useState("");
+  const [factNote, setFactNote] = useState("");
+  const [factBusy, setFactBusy] = useState(false);
   const [extraMovie, setExtraMovie] = useState("");
   const [couplesPass, setCouplesPass] = useState(false);
   const [togetherPick, setTogetherPick] = useState<string[]>([]);
@@ -622,6 +660,19 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       }
     })();
   }, [loadCatalog, loadGroup, openCommunity, shareToken]);
+
+  useEffect(() => {
+    if (!factOpen || !group || !factMovie || factChallenge) return;
+    void api<{ challengeId: string; prompt: string; choices: { id: string; label: string }[]; hint?: string }>(
+      `/api/groups/${group.group.shareToken}/watched/fact`,
+      { method: "POST", body: JSON.stringify({ movieSlug: factMovie }) },
+    )
+      .then((data) => {
+        setFactChallenge(data);
+        setFactHint(data.hint || "");
+      })
+      .catch((err) => setFactNote(err instanceof Error ? err.message : "Could not load the question"));
+  }, [factOpen, factMovie, factChallenge, group]);
 
   useEffect(() => {
     if (!editing || !profile) return;
@@ -1015,7 +1066,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       window.history.pushState({ rot: true, index: historyIndex.current, leave: leavePrompt }, "", href);
     }
     lastHistoryView.current = view;
-  }, [tab, selectedSlug, selectedShowing, profileId, chatMode, dmWith, communityFocus, showJoin, showWelcome, calendarPrompt, leavePrompt, editing, boxOpen, browseMonth, browseWeek]);
+  }, [tab, selectedSlug, selectedShowing, profileId, chatMode, dmWith, communityFocus, showJoin, showWelcome, calendarPrompt, leavePrompt, editing, boxOpen, factOpen, browseMonth, browseWeek]);
 
   function dismissShowtimePanel() {
     replaceView({ ...currentView(), showing: "", dialog: "" });
@@ -1067,6 +1118,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setBoxOpen(false);
     setEditing(false);
     setShowWelcome(false);
+    setFactOpen(false);
   }
 
   function openMember(id: string) {
@@ -1347,6 +1399,66 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setStatusNote(seat.trim() ? `Seat ${seat.trim().toUpperCase()} saved.` : "Seat removed.");
   }
 
+  async function openSeenFact(movieSlug: string) {
+    if (!group) {
+      setShowJoin(true);
+      return;
+    }
+    setFactMovie(movieSlug);
+    setFactChoice("");
+    setFactPassed("");
+    setFactNote("");
+    setFactChallenge(null);
+    setFactHint("");
+    setFactOpen(true);
+    setSeenYear(chicagoYear());
+    try {
+      const data = await api<{ challengeId: string; prompt: string; choices: { id: string; label: string }[]; hint?: string }>(
+        `/api/groups/${group.group.shareToken}/watched/fact`,
+        { method: "POST", body: JSON.stringify({ movieSlug }) },
+      );
+      setFactChallenge(data);
+      setFactHint(data.hint || "");
+    } catch (err) {
+      setFactNote(err instanceof Error ? err.message : "Could not load the question");
+    }
+  }
+
+  async function submitSeenFact() {
+    if (!group || !factMovie || !factChallenge || !factChoice) return;
+    setFactBusy(true);
+    setFactNote("");
+    try {
+      const data = await api<{ correct: boolean; error?: string; challengeId?: string; hint?: string }>(
+        `/api/groups/${group.group.shareToken}/watched/fact`,
+        { method: "POST", body: JSON.stringify({ movieSlug: factMovie, challengeId: factChallenge.challengeId, choiceId: factChoice }) },
+      );
+      if (!data.correct) {
+        setFactNote(data.error || "Not quite. Try again.");
+        if (data.hint) setFactHint(data.hint);
+        return;
+      }
+      setFactPassed(data.challengeId || factChallenge.challengeId);
+      setSeenPick(factMovie);
+      setFactNote("Correct. Choose the year, then save.");
+    } catch (err) {
+      setFactNote(err instanceof Error ? err.message : "Could not check that answer");
+    } finally {
+      setFactBusy(false);
+    }
+  }
+
+  function closeSeenFact() {
+    setFactOpen(false);
+    setFactMovie("");
+    setFactChallenge(null);
+    setFactChoice("");
+    setFactPassed("");
+    setFactHint("");
+    setFactNote("");
+    setSeenPick("");
+  }
+
   async function setSeen(movieSlug: string, seen: boolean, exception?: "couples" | "full_price") {
     if (!group) {
       setShowJoin(true);
@@ -1354,9 +1466,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     }
     const data = await api<GroupState>(`/api/groups/${group.group.shareToken}/watched`, {
       method: "POST",
-      body: JSON.stringify({ movieSlug, seen, year: seenYear, exception }),
+      body: JSON.stringify({ movieSlug, seen, year: seenYear, exception, challengeId: factPassed }),
     });
     setGroup(data);
+    closeSeenFact();
     if (data.reward?.needsException) {
       setExtraMovie(movieSlug);
       return;
@@ -1453,7 +1566,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       chat: chatMode,
       withId: dmWith,
       focus: tab === "community" ? communityFocus : "going",
-      dialog: showWelcome ? "welcome" : showJoin ? "join" : editing ? "edit" : boxOpen ? "box" : calendarPrompt ? "calendar" : leavePrompt ? "leave" : "",
+      dialog: showWelcome ? "welcome" : showJoin ? "join" : editing ? "edit" : boxOpen ? "box" : calendarPrompt ? "calendar" : leavePrompt ? "leave" : factOpen ? "fact" : "",
       month: tab === "movies" ? browseMonth : "",
       week: tab === "movies" ? browseWeek : "",
     };
@@ -1472,6 +1585,14 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setEditing(view.dialog === "edit");
     setCalendarPrompt(view.dialog === "calendar");
     setBoxOpen(view.dialog === "box");
+    setFactOpen(view.dialog === "fact");
+    if (view.dialog === "fact") setFactMovie(view.movie);
+    if (view.dialog !== "fact") {
+      setFactChallenge(null);
+      setFactHint("");
+      setFactChoice("");
+      setFactPassed("");
+    }
     setTicketPrompt("");
     if (view.dialog !== "calendar") setCalendarPrompt(false);
     if (view.dialog !== "leave") setLeavePrompt(null);
@@ -1696,17 +1817,6 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     <button className="ghost" type="button" onClick={() => void setSeen(selectedMovie.slug, false).catch((err) => setError(err.message))}>
                       Seen · {mySeen.find((row) => row.movie_slug === selectedMovie.slug)?.seen_year ?? seenYear}
                     </button>
-                  ) : seenPick === selectedMovie.slug ? (
-                    <div className="seat-actions">
-                      <select value={seenYear} onChange={(e) => setSeenYear(Number(e.target.value))}>
-                        {Array.from({ length: 40 }, (_, index) => chicagoYear() - index).map((year) => (
-                          <option key={year} value={year}>{year}</option>
-                        ))}
-                      </select>
-                      <button className="primary" type="button" onClick={() => void setSeen(selectedMovie.slug, true).catch((err) => setError(err.message))}>
-                        Save
-                      </button>
-                    </div>
                   ) : extraMovie === selectedMovie.slug ? (
                     <div className="stack">
                       <p className="hint">You already earned credit for a movie today. Choose how this extra movie should be counted.</p>
@@ -1718,7 +1828,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                       </button>
                     </div>
                   ) : (
-                    <button className="ghost" type="button" onClick={() => { setSeenYear(chicagoYear()); setSeenPick(selectedMovie.slug); }}>
+                    <button className="ghost" type="button" onClick={() => void openSeenFact(selectedMovie.slug)}>
                       Mark seen
                     </button>
                   )}
@@ -1785,7 +1895,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     <p className="hint" key={review.profile_id}>
                       {(() => {
                         const member = group?.members.find((item) => item.id === review.profile_id);
-                        return member ? <MemberFace member={member} size={18} compact /> : review.display_name;
+                        return member ? <MemberFace member={member} size={32} emblem={group?.looks?.[member.id]?.emblem || "ticket"} card={group?.looks?.[member.id]?.card} rankEmblem={prestigeFor(group?.stats?.[member.id]?.seen ?? 0).emblem} compact /> : review.display_name;
                       })()} · {review.stars}/5{review.body ? ` · ${review.body}` : ""}
                     </p>
                   ))}
@@ -1848,7 +1958,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                             {showing.sold_out ? " · sold out" : ""}
                           </span>
                           {group && featureAccess.attendance ? (
-                            <AttendeeFaces rows={peopleFor(showing.id)} members={group.members} stats={group.stats} limit={3} />
+                            <AttendeeFaces rows={peopleFor(showing.id)} members={group.members} stats={group.stats} looks={group.looks} limit={3} />
                           ) : null}
                         </button>
                       ))}
@@ -1881,7 +1991,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                       {peopleFor(activeShowing.id).length === 0 ? (
                         "No one's marked this showing yet."
                       ) : (
-                        <AttendeeFaces rows={peopleFor(activeShowing.id)} members={group.members} stats={group.stats} limit={12} onOpen={openMember} />
+                        <AttendeeFaces rows={peopleFor(activeShowing.id)} members={group.members} stats={group.stats} looks={group.looks} limit={12} onOpen={openMember} />
                       )}
                     </div>
                   ) : (
@@ -2375,18 +2485,39 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                               if (!last || last.week !== week) weeks.push({ week, plans: [plan] });
                               else last.plans.push(plan);
                             }
+                            const chartCard = designForCard(group.looks?.[member.id]?.card);
                             return (
                               <article className="going-person" key={member.id}>
-                                <button className="going-person-head" type="button" onClick={() => openMember(member.id)}>
-                                  <Avatar
-                                    profile={member}
-                                    size={48}
-                                    frame={group.looks?.[member.id]?.frame}
-                                    rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem}
-                                  />
+                                <button className={chartCard ? "going-person-head illustrated" : "going-person-head"} type="button" onClick={() => openMember(member.id)}>
+                                  {chartCard ? null : (
+                                    <Avatar
+                                      profile={member}
+                                      size={52}
+                                      frame={group.looks?.[member.id]?.frame}
+                                      rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem}
+                                    />
+                                  )}
                                   <span className="going-person-id">
-                                    <span className="member-real-name">{actualName(member)}</span>
-                                    <GamerTicket tag={member.nickname} />
+                                    {chartCard ? (
+                                      <img className="calling-card-image" src={assetUrl(chartCard.cardSrc)} alt="" />
+                                    ) : (
+                                      <span className="going-person-name">
+                                        <MovieEmblem emblem={group.looks?.[member.id]?.emblem || "ticket"} size={36} />
+                                        <span className="member-real-name">{actualName(member)}</span>
+                                      </span>
+                                    )}
+                                    {chartCard ? (
+                                      <span className="going-person-name">
+                                        <Avatar
+                                          profile={member}
+                                          size={44}
+                                          frame={group.looks?.[member.id]?.frame}
+                                          rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem}
+                                        />
+                                        <span className="member-real-name">{actualName(member)}</span>
+                                      </span>
+                                    ) : null}
+                                    {liveTagNeeded(member.nickname, group.looks?.[member.id]?.card) || !chartCard ? <GamerTicket tag={member.nickname} /> : null}
                                   </span>
                                 </button>
                                 {weeks.map((block) => (
@@ -2472,7 +2603,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                             setDmWith(member.id);
                           }}
                         >
-                          <MemberFace member={member} size={22} compact />
+                          <MemberFace member={member} size={32} emblem={group.looks?.[member.id]?.emblem || "ticket"} card={group.looks?.[member.id]?.card} rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem} compact />
                           <UnreadBadge count={unread.dms[member.id] ?? 0} />
                         </button>
                       ))}
@@ -2493,8 +2624,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         {messages.map((message) => (
                           <div className="message" key={message.id}>
                             <button className="message-who" type="button" onClick={() => openMember(message.sender_id)}>
-                              <MemberFace member={message} frame={group.looks?.[message.sender_id]?.frame} background={group.looks?.[message.sender_id]?.background} compact />
-                              <RankEmblem emblem={prestigeFor(group.stats?.[message.sender_id]?.seen ?? 0).emblem} size={16} />
+                              <MemberFace member={message} size={32} frame={group.looks?.[message.sender_id]?.frame} background={group.looks?.[message.sender_id]?.background} emblem={group.looks?.[message.sender_id]?.emblem || "ticket"} card={group.looks?.[message.sender_id]?.card} rankEmblem={prestigeFor(group.stats?.[message.sender_id]?.seen ?? 0).emblem} />
                             </button>
                             <MessageBody body={message.body} />
                             <time className="message-time" dateTime={message.created_at}>{formatChicagoStamp(message.created_at)}</time>
@@ -2528,7 +2658,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                                 const member = group.members.find((item) => item.id === pick.profile_id);
                                 return member ? (
                                   <button className="message-who" type="button" onClick={() => openMember(member.id)}>
-                                    <MemberFace member={member} size={18} compact />
+                                    <MemberFace member={member} size={32} emblem={group.looks?.[member.id]?.emblem || "ticket"} card={group.looks?.[member.id]?.card} rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem} compact />
                                   </button>
                                 ) : (
                                   <span className="muted">{pick.display_name}</span>
@@ -2600,10 +2730,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     })
                     .sort((a, b) => b.count - a.count || a.member.display_name.localeCompare(b.member.display_name))
                     .map((row, index) => (
-                      <button key={row.member.id} className="plan-row" type="button" onClick={() => openMember(row.member.id)}>
-                        <span>{index + 1}</span>
-                        <MemberFace member={row.member} size={28} frame={group.looks?.[row.member.id]?.frame} background={group.looks?.[row.member.id]?.background} rankEmblem={prestigeFor(group.stats?.[row.member.id]?.seen ?? 0).emblem} rankLabel={prestigeFor(group.stats?.[row.member.id]?.seen ?? 0).label} />
-                        <span className="muted">{row.count}</span>
+                      <button key={row.member.id} className="plan-row rank-row" type="button" onClick={() => openMember(row.member.id)}>
+                        <span className="rank-place">{index + 1}</span>
+                        <MemberFace member={row.member} size={36} frame={group.looks?.[row.member.id]?.frame} background={group.looks?.[row.member.id]?.background} emblem={group.looks?.[row.member.id]?.emblem || "ticket"} card={group.looks?.[row.member.id]?.card} rankEmblem={prestigeFor(group.stats?.[row.member.id]?.seen ?? 0).emblem} rankLabel={prestigeFor(group.stats?.[row.member.id]?.seen ?? 0).label} />
+                        <span className="rank-count">{row.count}</span>
                       </button>
                     ))}
                 </div>
@@ -2617,7 +2747,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         type="button"
                         onClick={() => openMember(member.id)}
                       >
-                        <MemberFace member={member} size={42} frame={group.looks?.[member.id]?.frame} background={group.looks?.[member.id]?.background} rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem} rankLabel={prestigeFor(group.stats?.[member.id]?.seen ?? 0).label} />
+                        <MemberFace member={member} size={48} frame={group.looks?.[member.id]?.frame} background={group.looks?.[member.id]?.background} emblem={group.looks?.[member.id]?.emblem || "ticket"} card={group.looks?.[member.id]?.card} rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem} rankLabel={prestigeFor(group.stats?.[member.id]?.seen ?? 0).label} />
                         {featureAccess.attendance ? (
                           plansFor(member.id)
                             .filter((row) => !today || row.showing.show_date >= today)
@@ -2696,7 +2826,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           {upcomingPlan(row) && planNeedsTicket(row.has_ticket) ? <span className="need-ticket">Need ticket</span> : null}
                           {row.has_ticket ? <span className="muted">Edit ticket</span> : <span className="muted">Add ticket</span>}
                         </button>
-                        {featureAccess.attendance ? <AttendeeFaces rows={peopleFor(row.showing_id)} members={group.members} stats={group.stats} limit={4} onOpen={openMember} /> : null}
+                        {featureAccess.attendance ? <AttendeeFaces rows={peopleFor(row.showing_id)} members={group.members} stats={group.stats} looks={group.looks} limit={4} onOpen={openMember} /> : null}
                         <div className="plan-calendar">
                           <a href={googleCalendarHref(row.movie, row.showing)} target="_blank" rel="noreferrer">
                             Google Calendar
@@ -2731,7 +2861,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           </div>
                           {upcomingPlan(row) && planNeedsTicket(row.has_ticket) ? <span className="need-ticket">Need ticket</span> : null}
                         </button>
-                        {featureAccess.attendance ? <AttendeeFaces rows={peopleFor(row.showing_id)} members={group.members} stats={group.stats} limit={4} onOpen={openMember} /> : null}
+                        {featureAccess.attendance ? <AttendeeFaces rows={peopleFor(row.showing_id)} members={group.members} stats={group.stats} looks={group.looks} limit={4} onOpen={openMember} /> : null}
                         <div className="plan-calendar">
                           <a href={googleCalendarHref(row.movie, row.showing)} target="_blank" rel="noreferrer">
                             Google Calendar
@@ -2916,6 +3046,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           seen={group.stats?.[profile.id]?.seen ?? group.shop.credits}
                           reviews={group.stats?.[profile.id]?.reviews ?? 0}
                           movies={group.shop.movies}
+                          months={group.shop.months}
                           items={group.shop.progress}
                           equippedId={group.shop.equipped.emblem}
                           onEquip={(itemId) =>
@@ -2924,15 +3055,27 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                               .catch((err) => setError(err.message))
                           }
                         />
+                        <strong>Monthly rewards</strong>
+                        {MONTH_REWARDS.map((reward) => {
+                          const count = group.shop?.months?.[reward.month || ""] ?? 0;
+                          const need = reward.need ?? 3;
+                          return (
+                            <p className="hint" key={reward.id}>
+                              {reward.name}: {Math.min(count, need)} of {need} movies in {monthRewardLabel(reward.month || "")}
+                            </p>
+                          );
+                        })}
                         <strong>Calling cards</strong>
                         {group.shop.progress.filter((item) => item.slot === "card").map((item) => {
                           const movieName = item.movie ? movies.find((movie) => movie.slug === item.movie)?.title : "";
-                          const locked = Boolean((item.seen && (group.shop?.credits ?? 0) < item.seen) || (item.movie && !(group.shop?.movies ?? []).includes(item.movie)) || (item.prestige && (group.shop?.prestige ?? 0) < item.prestige));
+                          const locked = !progressUnlocked(item, group.shop?.credits ?? 0, new Set(group.shop?.movies ?? []), group.shop?.prestige ?? 0, group.shop?.months ?? {});
                           const equipped = group.shop?.equipped[item.slot] === item.id;
+                          const design = designForCard(item.id);
                           return (
-                            <div className="plan-row" key={item.id}>
+                            <div className="plan-row calling-card-row" key={item.id}>
+                              {design ? <img className="calling-card-image compact" src={assetUrl(design.cardSrc)} alt="" /> : <span className={`calling-card-art ${cardClass(item.id)}`} aria-hidden="true" />}
                               <strong>{item.name}</strong>
-                              <span className="muted">{locked ? (item.movie ? `Watch ${unlockMovieName(movieName || item.movie)}` : item.prestige ? `Reach Prestige ${item.prestige}` : `See ${item.seen} movies`) : equipped ? "Equipped" : "Unlocked"}</span>
+                              <span className="muted">{locked ? progressHint(item, movieName ? unlockMovieName(movieName) : undefined) : equipped ? "Equipped" : "Unlocked"}</span>
                               <button
                                 className="ghost"
                                 type="button"
@@ -3067,6 +3210,50 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         </div>
       ) : null}
 
+      {factOpen ? (
+        <div className="dialog-backdrop" role="dialog" aria-labelledby="seen-fact-title">
+          <div className="welcome seen-fact stack">
+            <h3 id="seen-fact-title">Answer a fact about this movie</h3>
+            <p className="hint">{movies.find((movie) => movie.slug === factMovie)?.title || "This movie"}</p>
+            {factChallenge ? <p className="seen-fact-prompt">{factChallenge.prompt}</p> : <p className="hint">Loading the question…</p>}
+            {factChallenge && !factPassed ? (
+              <div className="seen-fact-choices">
+                {factChallenge.choices.map((choice) => (
+                  <button
+                    key={choice.id}
+                    className={factChoice === choice.id ? "primary" : "ghost"}
+                    type="button"
+                    onClick={() => setFactChoice(choice.id)}
+                  >
+                    {choice.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {factHint ? <p className="seen-fact-hint" role="status">Hint: {factHint}</p> : null}
+            {factNote ? <p className="hint" role="status">{factNote}</p> : null}
+            {factPassed ? (
+              <div className="seat-actions">
+                <select value={seenYear} onChange={(e) => setSeenYear(Number(e.target.value))} aria-label="Year seen">
+                  {Array.from({ length: 40 }, (_, index) => chicagoYear() - index).map((year) => (
+                    <option key={year} value={year}>{year}</option>
+                  ))}
+                </select>
+                <button className="primary" type="button" onClick={() => void setSeen(factMovie, true).catch((err) => setFactNote(err.message))}>
+                  Save
+                </button>
+              </div>
+            ) : (
+              <button className="primary" type="button" disabled={!factChoice || factBusy} onClick={() => void submitSeenFact()}>
+                Check answer
+              </button>
+            )}
+            <button className="ghost" type="button" onClick={() => stepBack({ ...currentView(), dialog: "" })}>
+              Close
+            </button>
+          </div>
+        </div>
+      ) : null}
       {showJoin && !mustJoinShare ? <div className="dialog-backdrop">{joinForm}</div> : null}
 
       {boxOpen && group && profile ? (
@@ -3152,7 +3339,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     .filter((row) => row.status === "going")
                     .map((row) => (
                       <p className="box-person" key={row.profile_id}>
-                        <MemberFace member={faceFor(group.members, row.profile_id, row.display_name)} size={28} compact />
+                        <MemberFace member={faceFor(group.members, row.profile_id, row.display_name)} size={36} emblem={group.looks?.[row.profile_id]?.emblem || "ticket"} card={group.looks?.[row.profile_id]?.card} rankEmblem={prestigeFor(group.stats?.[row.profile_id]?.seen ?? 0).emblem} compact />
                         <span>{row.seat ? `Seat ${row.seat}` : row.has_ticket ? "Ticket" : "Going"}</span>
                       </p>
                     ))

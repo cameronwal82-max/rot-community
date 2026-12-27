@@ -3,6 +3,7 @@ import { AVATAR_COLORS } from "./constants";
 import { sql } from "./db";
 import { generatedShopItems, listMovieUnlocks, syncMovieExtras } from "./movieExtras";
 import { prestigeFor } from "./ranks";
+import { designProgressItems, rewardMonth } from "./designCatalog";
 import { movieProgressItems, progressItem, progressUnlocked, PROGRESS_ITEMS, type ProgressItem } from "./progression";
 import { CUSTOM_ICONS, itemUnlocked, SHOP_ITEMS, shopItem, type ShopItem, type ShopSlot } from "./shopCatalog";
 
@@ -29,6 +30,7 @@ export type ShopState = {
   items: ShopItem[];
   progress: ProgressItem[];
   prestige: number;
+  months: Record<string, number>;
 };
 
 const SLOTS = new Set<string>(["frame", "background", "title", "badge", "style", "emblem", "card"]);
@@ -43,6 +45,44 @@ export async function creditSeen(profileId: string, movieSlug: string) {
 
 async function creditRows(profileId: string) {
   return sql<{ movie_slug: string }>("select movie_slug from seen_credits where profile_id = $1", [profileId]);
+}
+
+export async function monthCounts(profileId: string): Promise<Record<string, number>> {
+  const credits = await creditRows(profileId);
+  const months: Record<string, number> = { "2026-12": 0, "2027-01": 0 };
+  if (!credits.length) return months;
+  const dated = await sql<{ movie_slug: string; show_date: string | null; reversed_at: string | null }>(
+    `select c.movie_key as movie_slug, s.show_date, c.reversed_at
+     from activity_credits c
+     left join showings s on s.id = c.showing_id
+     where c.profile_id = $1 and c.kind = 'seen'`,
+    [profileId],
+  ).catch(() => []);
+  const byMovie = new Map(dated.map((row) => [row.movie_slug, row]));
+  const slugs = credits.map((row) => row.movie_slug);
+  const showingRows = slugs.length
+    ? await sql<{ movie_slug: string; show_date: string }>(
+        `select movie_slug, show_date from showings where movie_slug in (${slugs.map((_, index) => `$${index + 1}`).join(",")})`,
+        slugs,
+      ).catch(() => [])
+    : [];
+  const movieMonths = new Map<string, string[]>();
+  for (const row of showingRows) {
+    const list = movieMonths.get(row.movie_slug) ?? [];
+    list.push(row.show_date);
+    movieMonths.set(row.movie_slug, list);
+  }
+  const counted = new Set<string>();
+  for (const credit of credits) {
+    const activity = byMovie.get(credit.movie_slug);
+    if (activity?.reversed_at) continue;
+    const month = rewardMonth(activity?.show_date, movieMonths.get(credit.movie_slug) ?? []);
+    if (!month || counted.has(`${month}:${credit.movie_slug}`)) continue;
+    if (month !== "2026-12" && month !== "2027-01") continue;
+    counted.add(`${month}:${credit.movie_slug}`);
+    months[month] = (months[month] ?? 0) + 1;
+  }
+  return months;
 }
 
 async function allShopItems(): Promise<ShopItem[]> {
@@ -89,8 +129,9 @@ export async function shopState(profileId: string): Promise<ShopState> {
     equipped,
     custom: customRows[0] ?? null,
     items,
-    progress: [...PROGRESS_ITEMS, ...movieProgressItems(await listMovieUnlocks().catch(() => []))],
+    progress: [...PROGRESS_ITEMS, ...movieProgressItems(await listMovieUnlocks().catch(() => [])), ...designProgressItems()],
     prestige: prestigeFor(stats.seen).prestige,
+    months: await monthCounts(profileId),
   };
 }
 
@@ -133,7 +174,7 @@ export async function equipUnlock(profileId: string, itemId: string) {
   const state = await shopState(profileId);
   const item = state.progress.find((row) => row.id === itemId) ?? progressItem(itemId);
   if (!item) throw new Error("Unknown unlock");
-  if (!progressUnlocked(item, state.credits, new Set(state.movies), state.prestige)) throw new Error("Locked");
+  if (!progressUnlocked(item, state.credits, new Set(state.movies), state.prestige, state.months)) throw new Error("Locked");
   await sql(
     `insert into shop_equipped (profile_id, slot, item_id) values ($1, $2, $3)
      on conflict (profile_id, slot) do update set item_id = excluded.item_id`,

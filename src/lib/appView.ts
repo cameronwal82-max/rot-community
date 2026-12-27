@@ -1,7 +1,7 @@
 export type Tab = "movies" | "community" | "plans" | "profile";
 export type ChatMode = "group" | "dm";
 export type CommunityFocus = "chat" | "going" | "members" | "picks" | "ranks";
-export type Dialog = "" | "join" | "calendar" | "leave" | "welcome" | "edit" | "box";
+export type Dialog = "" | "join" | "calendar" | "leave" | "welcome" | "edit" | "box" | "fact";
 
 export type AppView = {
   tab: Tab;
@@ -18,7 +18,7 @@ export type AppView = {
 
 const TABS = new Set<Tab>(["movies", "community", "plans", "profile"]);
 const FOCUSES = new Set<CommunityFocus>(["chat", "going", "members", "picks", "ranks"]);
-const DIALOGS = new Set<Dialog>(["join", "calendar", "leave", "welcome", "edit", "box"]);
+const DIALOGS = new Set<Dialog>(["join", "calendar", "leave", "welcome", "edit", "box", "fact"]);
 const MONTH = /^\d{4}-\d{2}$/;
 const WEEK = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -87,6 +87,7 @@ export function viewHref(view: AppView, pathname: string, currentSearch: string,
 
 export function historyAction(previous: AppView | null, view: AppView): "push" | "replace" {
   if (!previous) return "push";
+  if (previous.dialog !== "fact" && view.dialog === "fact") return "push";
   const openingMember = previous.member === "" && view.member !== "";
   const communityBrowse =
     previous.tab === "community" &&
