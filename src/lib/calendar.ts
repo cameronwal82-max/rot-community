@@ -1,5 +1,5 @@
-import { THEATER_ADDRESS, THEATER_NAME, THEATER_TZ } from "./constants";
-import { chicagoOffset, compactStamp } from "./time";
+import { THEATER_ADDRESS, THEATER_NAME, THEATER_TZ } from "./constants.ts";
+import { chicagoOffset, compactStamp } from "./time.ts";
 
 export type CalendarShowing = {
   title: string;
@@ -66,6 +66,7 @@ export function icsFile(show: CalendarShowing, uid: string): string {
     "PRODID:-//ROT Community//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
+    "X-WR-TIMEZONE:America/Chicago",
     "BEGIN:VTIMEZONE",
     "TZID:America/Chicago",
     "BEGIN:STANDARD",
@@ -88,7 +89,7 @@ export function icsFile(show: CalendarShowing, uid: string): string {
     `DTSTAMP:${stamp}`,
     `DTSTART;TZID=America/Chicago:${compactStamp(show.start)}`,
     `DTEND;TZID=America/Chicago:${compactStamp(show.end)}`,
-    `SUMMARY:${icsEscape(`${show.title} · River Oaks`)}`,
+    `SUMMARY:${icsEscape(show.title)}`,
     `LOCATION:${icsEscape(`${THEATER_NAME}, ${THEATER_ADDRESS}`)}`,
     `DESCRIPTION:${icsEscape(details(show))}`,
     show.ticket ? `URL:${show.ticket}` : null,

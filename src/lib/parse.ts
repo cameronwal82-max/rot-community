@@ -1,8 +1,8 @@
 import * as cheerio from "cheerio";
-import { THEATER_SITE } from "./constants";
-import { safePoster, safeTicket } from "./safe";
-import { addMinutes, parseClock } from "./time";
-import { showingId } from "./ids";
+import { THEATER_SITE } from "./constants.ts";
+import { safePoster, safeTicket } from "./safe.ts";
+import { addMinutes, parseClock } from "./time.ts";
+import { showingId } from "./ids.ts";
 
 export type ParsedShowing = {
   id: string;

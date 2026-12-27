@@ -10,12 +10,16 @@ export type Profile = {
   display_name: string;
   first_name?: string | null;
   nickname?: string | null;
+  tag_style?: string | null;
   avatar_emoji: string | null;
   avatar_color: string;
+  avatar_photo?: string | null;
   bio: string | null;
   favorite_genre: string | null;
   letterboxd_username?: string | null;
   cinema_savant?: boolean | null;
+  ticket_guest?: boolean | null;
+  couples_pass?: boolean | null;
   has_password?: boolean;
 };
 
@@ -31,7 +35,7 @@ export async function currentProfile(): Promise<Profile | null> {
   const token = await readProfileToken();
   if (!token) return null;
   const rows = await sql<Profile>(
-    "select id, display_name, first_name, nickname, avatar_emoji, avatar_color, bio, favorite_genre, letterboxd_username, cinema_savant, (password_hash is not null) as has_password from profiles where token_hash = $1",
+    "select id, display_name, first_name, nickname, tag_style, avatar_emoji, avatar_color, avatar_photo, bio, favorite_genre, letterboxd_username, cinema_savant, ticket_guest, couples_pass, (password_hash is not null) as has_password from profiles where token_hash = $1",
     [hashToken(token)],
   );
   const profile = rows[0] ?? null;

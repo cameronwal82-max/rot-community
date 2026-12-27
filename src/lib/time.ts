@@ -1,20 +1,87 @@
-import { THEATER_TZ } from "./constants";
+import { THEATER_TZ } from "./constants.ts";
 
-export function chicagoNow(): Date {
-  return new Date(new Date().toLocaleString("en-US", { timeZone: THEATER_TZ }));
-}
+type ClockValue = string | Date | null | undefined;
 
-export function chicagoToday(): string {
-  return new Intl.DateTimeFormat("en-CA", {
+function chicagoClock(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: THEATER_TZ,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "00";
+  const hour = pick("hour") === "24" ? "00" : pick("hour");
+  return `${pick("year")}-${pick("month")}-${pick("day")}T${hour}:${pick("minute")}:${pick("second")}`;
 }
 
-export function chicagoMonth(): string {
-  return chicagoToday().slice(0, 7);
+function hasZone(value: string): boolean {
+  return /(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(value);
+}
+
+function normalizeInstant(raw: string): string {
+  return raw
+    .trim()
+    .replace(" ", "T")
+    .replace(/([+-]\d{2})$/, "$1:00")
+    .replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+}
+
+function parseInstant(value: ClockValue): Date | null {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value !== "string" || !value.trim()) return null;
+  const raw = value.trim();
+  // Showtimes are stored as Chicago wall time: 2026-12-26T19:00:00
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw) && !hasZone(raw)) return null;
+  const normalized = normalizeInstant(raw);
+  // SQLite datetime('now') is UTC and has no zone suffix.
+  const instant = new Date(hasZone(normalized) ? normalized : `${normalized}Z`);
+  return Number.isNaN(instant.getTime()) ? null : instant;
+}
+
+export function chicagoNow(): Date {
+  return new Date();
+}
+
+export function chicagoToday(now = new Date()): string {
+  return chicagoClock(now).slice(0, 10);
+}
+
+export function chicagoMonth(now = new Date()): string {
+  return chicagoToday(now).slice(0, 7);
+}
+
+export function chicagoYear(now = new Date()): number {
+  return Number(chicagoToday(now).slice(0, 4));
+}
+
+export function chicagoNowLocal(now = new Date()): string {
+  return chicagoClock(now);
+}
+
+export function toChicagoLocal(value: ClockValue): string | null {
+  if (value == null || value === "") return null;
+  if (typeof value === "string") {
+    const raw = value.trim();
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw) && !hasZone(raw)) {
+      return raw.length >= 19 ? raw.slice(0, 19) : `${raw.slice(0, 16)}:00`;
+    }
+  }
+  const instant = parseInstant(value);
+  return instant ? chicagoClock(instant) : null;
+}
+
+export function formatChicagoStamp(value: ClockValue): string {
+  const local = toChicagoLocal(value);
+  if (!local) return "";
+  const hour = Number(local.slice(11, 13));
+  const minute = local.slice(14, 16);
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const hour12 = hour % 12 || 12;
+  return `${formatDay(local.slice(0, 10))} · ${hour12}:${minute} ${suffix} CT`;
 }
 
 export function parseClock(date: string, timeLabel: string): string {
@@ -88,18 +155,28 @@ export function compactStamp(localIso: string): string {
   return localIso.replace(/[-:]/g, "").slice(0, 15);
 }
 
-export function chicagoOffset(localIso: string): string {
-  const guess = new Date(`${localIso}-06:00`);
+function offsetAt(instant: Date): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: THEATER_TZ,
     timeZoneName: "shortOffset",
     hour: "2-digit",
-  }).formatToParts(guess);
-  const name = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT-6";
+  }).formatToParts(instant);
+  const name = parts.find((part) => part.type === "timeZoneName")?.value ?? "GMT-6";
   const match = name.match(/GMT([+-]\d{1,2})(?::?(\d{2}))?/);
   if (!match) return "-06:00";
   const hours = Number(match[1]);
   const mins = match[2] ?? "00";
   const sign = hours <= 0 ? "-" : "+";
   return `${sign}${String(Math.abs(hours)).padStart(2, "0")}:${mins}`;
+}
+
+export function chicagoOffset(localIso: string): string {
+  const wall = localIso.slice(0, 19);
+  let offset = "-06:00";
+  for (let i = 0; i < 3; i += 1) {
+    const next = offsetAt(new Date(`${wall}${offset}`));
+    if (next === offset) return offset;
+    offset = next;
+  }
+  return offset;
 }

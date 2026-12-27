@@ -71,9 +71,13 @@ export default function Page() {
       const path = location.pathname;
       const params = new URLSearchParams(location.search);
       const share = path.match(/\\/g\\/([^/]+)\\/?$/);
+      const ticket = path.match(/\\/tickets\\/([^/]+)\\/?$/);
       if (share) {
         params.set("token", share[1]);
         location.replace(base + "/g/?" + params.toString() + location.hash);
+      } else if (ticket) {
+        params.set("invite", ticket[1]);
+        location.replace(base + "/tickets/?" + params.toString() + location.hash);
       } else {
         location.replace(base + "/" + location.search + location.hash);
       }

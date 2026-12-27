@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/clientApi";
 import { displayTitle } from "@/lib/format";
-import { formatDay } from "@/lib/time";
+import { formatChicagoStamp, formatDay } from "@/lib/time";
 
 type Movie = {
   slug: string;
@@ -25,6 +25,7 @@ type TicketMessage = {
   id: string;
   sender_id: string;
   body: string;
+  created_at: string;
   display_name: string;
 };
 
@@ -32,14 +33,16 @@ export function TicketRequestCard({
   movies,
   movieSlug,
   showingId: initialShowingId,
+  invite,
 }: {
   movies: Movie[];
   movieSlug?: string;
   showingId?: string;
+  invite?: string;
 }) {
   const [showingId, setShowingId] = useState(initialShowingId ?? "");
   const [note, setNote] = useState("");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(invite));
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const selectedMovie = movies.find((movie) => movie.slug === movieSlug) ?? movies[0] ?? null;
@@ -52,7 +55,7 @@ export function TicketRequestCard({
     return (
       <div className="ticket-request">
         <button className="primary" type="button" onClick={() => setOpen(true)}>
-          Ask a member for a ticket
+          Request a ticket
         </button>
         {status ? <p className="hint">{status}</p> : null}
       </div>
@@ -61,8 +64,8 @@ export function TicketRequestCard({
 
   return (
     <div className="ticket-request stack">
-      <strong>Ask a member for a ticket</strong>
-      <p className="hint">This stays private. No password needed.</p>
+      <strong>Request a ticket</strong>
+      <p className="hint">This stays private and goes to the admin. Everything here is free.</p>
       {selectedMovie ? <p className="hint">{displayTitle(selectedMovie.title)}</p> : null}
       <label className="label">
         Showtime
@@ -78,7 +81,7 @@ export function TicketRequestCard({
       </label>
       <label className="label">
         Short note, optional
-        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} placeholder="Anything they should know" />
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} placeholder="Anything the admin should know" />
       </label>
       <button
         className="primary"
@@ -86,11 +89,11 @@ export function TicketRequestCard({
         onClick={() =>
           void api("/api/tickets", {
             method: "POST",
-            body: JSON.stringify({ showingId: showingId || null, note: note || null }),
+            body: JSON.stringify({ showingId: showingId || null, note: note || null, invite: invite || null }),
           })
             .then(() => {
-              setStatus("Your ask was sent privately.");
-              setOpen(false);
+              setStatus("Your request was sent privately.");
+              setOpen(Boolean(invite));
               setNote("");
             })
             .catch((err) => setError(err.message))
@@ -98,15 +101,18 @@ export function TicketRequestCard({
       >
         Send privately
       </button>
-      <button className="ghost" type="button" onClick={() => setOpen(false)}>
-        Cancel
-      </button>
+      {invite ? null : (
+        <button className="ghost" type="button" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      )}
+      {status ? <p className="hint">{status}</p> : null}
       {error ? <p className="error">{error}</p> : null}
     </div>
   );
 }
 
-export function TicketInbox({ isOwner }: { isOwner: boolean }) {
+export function TicketInbox({ guest = false }: { guest?: boolean; isOwner?: boolean }) {
   const [requests, setRequests] = useState<TicketRequest[]>([]);
   const [active, setActive] = useState("");
   const [messages, setMessages] = useState<TicketMessage[]>([]);
@@ -132,10 +138,12 @@ export function TicketInbox({ isOwner }: { isOwner: boolean }) {
     return () => clearInterval(timer);
   }, [active]);
 
+  if (!guest) return null;
+
   return (
     <div className="stack">
-      <p className="hint">{isOwner ? "Private ticket asks land here." : "Your private ticket ask."}</p>
-      {requests.length === 0 ? <p className="hint">No ticket asks yet.</p> : null}
+      <p className="hint">Your private ticket requests.</p>
+      {requests.length === 0 ? <p className="hint">No ticket requests yet.</p> : null}
       <div className="member-grid">
         {requests.map((request) => (
           <button
@@ -147,7 +155,7 @@ export function TicketInbox({ isOwner }: { isOwner: boolean }) {
               void loadThread(request.id).catch((err) => setError(err.message));
             }}
           >
-            <strong>{isOwner ? request.display_name : "Your ticket ask"}</strong>
+            <strong>Your ticket request</strong>
             <span className="muted">
               {request.movie_title
                 ? `${displayTitle(request.movie_title)} · ${request.show_date ? formatDay(request.show_date) : ""} ${request.time_label ?? ""}`
@@ -163,6 +171,7 @@ export function TicketInbox({ isOwner }: { isOwner: boolean }) {
               <div className="message" key={message.id}>
                 <strong>{message.display_name}</strong>
                 <div>{message.body}</div>
+                <time className="message-time" dateTime={message.created_at}>{formatChicagoStamp(message.created_at)}</time>
               </div>
             ))}
           </div>

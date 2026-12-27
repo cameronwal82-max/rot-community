@@ -1,7 +1,7 @@
 export type Tab = "movies" | "community" | "plans" | "profile";
 export type ChatMode = "group" | "dm";
-export type CommunityFocus = "chat" | "going" | "members";
-export type Dialog = "" | "join" | "calendar" | "leave";
+export type CommunityFocus = "chat" | "going" | "members" | "picks" | "ranks";
+export type Dialog = "" | "join" | "calendar" | "leave" | "welcome" | "edit" | "box";
 
 export type AppView = {
   tab: Tab;
@@ -12,14 +12,29 @@ export type AppView = {
   withId: string;
   focus: CommunityFocus;
   dialog: Dialog;
+  month: string;
+  week: string;
 };
 
 const TABS = new Set<Tab>(["movies", "community", "plans", "profile"]);
-const FOCUSES = new Set<CommunityFocus>(["chat", "going", "members"]);
-const DIALOGS = new Set<Dialog>(["join", "calendar", "leave"]);
+const FOCUSES = new Set<CommunityFocus>(["chat", "going", "members", "picks", "ranks"]);
+const DIALOGS = new Set<Dialog>(["join", "calendar", "leave", "welcome", "edit", "box"]);
+const MONTH = /^\d{4}-\d{2}$/;
+const WEEK = /^\d{4}-\d{2}-\d{2}$/;
 
 export function defaultView(): AppView {
-  return { tab: "movies", movie: "", showing: "", member: "", chat: "group", withId: "", focus: "chat", dialog: "" };
+  return {
+    tab: "movies",
+    movie: "",
+    showing: "",
+    member: "",
+    chat: "group",
+    withId: "",
+    focus: "chat",
+    dialog: "",
+    month: "",
+    week: "",
+  };
 }
 
 export function readView(search: string): AppView {
@@ -29,6 +44,8 @@ export function readView(search: string): AppView {
   const chat = params.get("chat") === "dm" ? "dm" : "group";
   const focus = params.get("focus") ?? "";
   const communityTab = TABS.has(tab as Tab) && tab === "community";
+  const month = params.get("month") ?? "";
+  const week = params.get("week") ?? "";
   return {
     tab: TABS.has(tab as Tab) ? (tab as Tab) : "movies",
     movie: params.get("movie") ?? "",
@@ -38,6 +55,8 @@ export function readView(search: string): AppView {
     withId: chat === "dm" ? (params.get("with") ?? "") : "",
     focus: communityTab ? (FOCUSES.has(focus as CommunityFocus) ? (focus as CommunityFocus) : "going") : "chat",
     dialog: DIALOGS.has(dialog as Dialog) ? (dialog as Dialog) : "",
+    month: MONTH.test(month) ? month : "",
+    week: WEEK.test(week) ? week : "",
   };
 }
 
@@ -56,12 +75,49 @@ export function viewSearch(view: AppView, currentSearch: string): string {
   set("focus", view.tab === "community" && view.focus !== "going" ? view.focus : "");
   set("going", "");
   set("dialog", view.dialog);
+  set("month", view.tab === "movies" ? view.month : "");
+  set("week", view.tab === "movies" ? view.week : "");
   const text = params.toString();
   return text ? `?${text}` : "";
 }
 
 export function viewHref(view: AppView, pathname: string, currentSearch: string, hash: string): string {
   return `${pathname}${viewSearch(view, currentSearch)}${hash}`;
+}
+
+export function historyAction(previous: AppView | null, view: AppView): "push" | "replace" {
+  if (!previous) return "push";
+  const openingMember = previous.member === "" && view.member !== "";
+  const communityBrowse =
+    previous.tab === "community" &&
+    view.tab === "community" &&
+    previous.movie === view.movie &&
+    previous.showing === view.showing &&
+    previous.dialog === view.dialog &&
+    !openingMember;
+  const movieFilter =
+    previous.tab === "movies" &&
+    view.tab === "movies" &&
+    previous.movie === view.movie &&
+    previous.showing === view.showing &&
+    previous.dialog === view.dialog &&
+    (previous.month !== view.month || previous.week !== view.week);
+  const showingWithinMovie =
+    previous.tab === "movies" &&
+    view.tab === "movies" &&
+    previous.movie !== "" &&
+    previous.movie === view.movie &&
+    previous.dialog === view.dialog &&
+    previous.showing !== view.showing;
+  const dismissedDialog = previous.dialog !== "" && view.dialog === "" && previous.tab === view.tab && previous.movie === view.movie && previous.showing === view.showing && previous.member === view.member;
+  const dialogOnly =
+    previous.tab === view.tab &&
+    previous.movie === view.movie &&
+    previous.showing === view.showing &&
+    previous.member === view.member &&
+    previous.dialog !== view.dialog;
+  if (communityBrowse || movieFilter || showingWithinMovie || dismissedDialog || dialogOnly) return "replace";
+  return "push";
 }
 
 export function sameView(a: AppView, b: AppView): boolean {
@@ -73,6 +129,8 @@ export function sameView(a: AppView, b: AppView): boolean {
     a.chat === b.chat &&
     a.withId === b.withId &&
     a.focus === b.focus &&
-    a.dialog === b.dialog
+    a.dialog === b.dialog &&
+    a.month === b.month &&
+    a.week === b.week
   );
 }

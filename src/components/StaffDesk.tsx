@@ -2,15 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { APP_NAME, NOTICE } from "@/lib/constants";
-import { api, appPath, clearStaffSession, groupShareUrl } from "@/lib/clientApi";
+import { api, appPath, clearStaffSession, groupShareUrl, ticketInviteUrl } from "@/lib/clientApi";
+import { formatChicagoStamp } from "@/lib/time";
 
 type Overview = {
   role: "admin" | "coadmin";
   members: { id: string; display_name: string; groups: string }[];
   groups: { id: string; name: string; share_token?: string; members: string; isDefault?: boolean }[];
-  messages: { id: string; group_name: string; display_name: string; body: string }[];
+  messages: { id: string; group_name: string; display_name: string; body: string; created_at: string }[];
   recommendations: { id: string; group_name: string; display_name: string; title: string; note: string | null }[];
-  tickets: { id: string; display_name: string; note: string | null; movie_title: string | null; time_label: string | null }[];
+  tickets: { id: string; display_name: string; note: string | null; movie_title: string | null; time_label: string | null; unread?: boolean }[];
+  ticketUnread?: number;
+  ticketInvite?: string;
+  extraMovies?: { id: string; display_name: string; movie_slug: string; title: string | null; show_date: string; reason: string }[];
+  extraMovieUnread?: number;
+  pointHistory?: { profile_id: string; display_name: string; kind: string; movie_key: string; points: number; reversed_at: string | null; created_at: string }[];
   coAdmins: { id: string; label: string; revoked_at: string | null }[];
   refresh: {
     movies: number;
@@ -36,6 +42,7 @@ export function StaffDesk({ mode }: { mode: "admin" | "coadmin" }) {
   const [freshInvite, setFreshInvite] = useState("");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState("");
   const [gates, setGates] = useState({
     messages: true,
     attendance: true,
@@ -143,17 +150,53 @@ export function StaffDesk({ mode }: { mode: "admin" | "coadmin" }) {
                   <button className="ghost" type="button" onClick={() => void act({ action: "remove-member", profileId: member.id }).catch((err) => setError(err.message))}>
                     Remove from groups
                   </button>
+                  {mode === "admin" ? (
+                    <button className="ghost" type="button" onClick={() => void act({ action: "reset-avatar", profileId: member.id }).catch((err) => setError(err.message))}>
+                      Reset avatar
+                    </button>
+                  ) : null}
+                  {mode === "admin" ? (
+                    <button className="ghost" type="button" onClick={() => void act({ action: "reset-custom", profileId: member.id }).catch((err) => setError(err.message))}>
+                      Reset custom
+                    </button>
+                  ) : null}
+                  {mode === "admin" ? (
+                    confirmDelete === member.id ? (
+                      <div className="seat-actions">
+                        <p className="hint">This permanently deletes the member and their community data. The community stays.</p>
+                        <button
+                          className="primary"
+                          type="button"
+                          onClick={() =>
+                            void act({ action: "delete-member", profileId: member.id, confirm: true })
+                              .then(() => setConfirmDelete(""))
+                              .catch((err) => setError(err.message))
+                          }
+                        >
+                          Permanently delete this member
+                        </button>
+                        <button className="ghost" type="button" onClick={() => setConfirmDelete("")}>
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button className="ghost" type="button" onClick={() => setConfirmDelete(member.id)}>
+                        Delete permanently
+                      </button>
+                    )
+                  ) : null}
                 </div>
               ))}
             </div>
 
             <div className="share-card">
-              <h3>Group chat</h3>
+              <h3>ROT Community Main Chat</h3>
               <p className="hint">Direct messages stay private.</p>
               {overview.messages.map((message) => (
                 <div className="plan-row" key={message.id}>
                   <strong>{message.display_name}</strong> · {message.group_name}
                   <div>{message.body}</div>
+                  <time className="message-time" dateTime={message.created_at}>{formatChicagoStamp(message.created_at)}</time>
                   <button className="ghost" type="button" onClick={() => void act({ action: "delete-message", id: message.id }).catch((err) => setError(err.message))}>
                     Remove message
                   </button>
@@ -178,7 +221,7 @@ export function StaffDesk({ mode }: { mode: "admin" | "coadmin" }) {
               <>
                 <div className="share-card stack">
                   <h3>Free extra features</h3>
-                  <p className="hint">Everything stays free. Checked items need an optional password. Unchecked items stay open with no password.</p>
+                  <p className="hint">Everything stays free. Checked items ask for an optional login so a member can save and access their profile. Unchecked items stay open with no login.</p>
                   {(
                     [
                       ["messages", "Direct messages and group chat"],
@@ -195,7 +238,7 @@ export function StaffDesk({ mode }: { mode: "admin" | "coadmin" }) {
                           checked={gates[key]}
                           onChange={(e) => setGates((current) => ({ ...current, [key]: e.target.checked }))}
                         />{" "}
-                        {label} needs a password
+                        {label} uses an optional login
                       </span>
                     </label>
                   ))}
@@ -242,19 +285,97 @@ export function StaffDesk({ mode }: { mode: "admin" | "coadmin" }) {
                   })}
                 </div>
 
+                <div className="share-card stack">
+                  <h3>
+                    Extra movies
+                    {overview.extraMovieUnread ? <span className="unread-badge">{overview.extraMovieUnread}</span> : null}
+                  </h3>
+                  <p className="hint">Second movies of the day wait here unless the member has a couples pass. First movies of the day do not appear.</p>
+                  {(overview.extraMovies ?? []).length === 0 ? <p className="hint">No extra movies waiting.</p> : null}
+                  {(overview.extraMovies ?? []).map((item) => (
+                    <div className="plan-row" key={item.id}>
+                      <strong>{item.display_name}</strong>
+                      <div className="muted">{item.title ?? item.movie_slug} · {item.show_date}</div>
+                      <button className="primary" type="button" onClick={() => void act({ action: "approve-extra-movie", id: item.id }).catch((err) => setError(err.message))}>
+                        Approve
+                      </button>
+                      <button className="ghost" type="button" onClick={() => void act({ action: "decline-extra-movie", id: item.id }).catch((err) => setError(err.message))}>
+                        Decline
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="share-card stack">
+                  <h3>Point history</h3>
+                  <p className="hint">Remove fraudulent points if needed. Normal same-day exceptions do not need review.</p>
+                  {(overview.pointHistory ?? []).slice(0, 40).map((row) => (
+                    <div className="plan-row" key={`${row.profile_id}-${row.kind}-${row.movie_key}-${row.created_at}`}>
+                      <strong>{row.display_name}</strong>
+                      <div className="muted">{row.kind} · {row.movie_key} · {row.points} points · {formatChicagoStamp(row.created_at)}{row.reversed_at ? " · removed" : ""}</div>
+                      {!row.reversed_at ? (
+                        <button className="ghost" type="button" onClick={() => void act({ action: "reverse-points", profileId: row.profile_id, kind: row.kind, movieKey: row.movie_key }).catch((err) => setError(err.message))}>
+                          Remove points
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="share-card stack">
+                  <h3>Special ticket invite</h3>
+                  <p className="hint">Send this link to friends who are not Cinema Savant members. They join the same ROT Community group and can request a ticket. Only the admin can see this link.</p>
+                  {overview.ticketInvite ? <p className="share">{ticketInviteUrl(overview.ticketInvite)}</p> : null}
+                  <button
+                    className="primary"
+                    type="button"
+                    onClick={() => {
+                      const link = overview.ticketInvite ? ticketInviteUrl(overview.ticketInvite) : "";
+                      if (link) void navigator.clipboard.writeText(link).then(() => setNote("Special ticket link copied"));
+                    }}
+                  >
+                    Copy special ticket link
+                  </button>
+                  <button
+                    className="ghost"
+                    type="button"
+                    onClick={() =>
+                      void act({ action: "rotate-ticket-invite" })
+                        .then((result) => {
+                          const token = String(result.ticketInvite ?? "");
+                          setNote(token ? `New special ticket link: ${ticketInviteUrl(token)}` : "Special ticket link updated");
+                        })
+                        .catch((err) => setError(err.message))
+                    }
+                  >
+                    Make a new special ticket link
+                  </button>
+                </div>
+
                 <div className="share-card">
-                  <h3>Extra-ticket requests</h3>
+                  <h3>
+                    Extra-ticket requests
+                    {overview.ticketUnread ? <span className="unread-badge">{overview.ticketUnread}</span> : null}
+                  </h3>
                   <p className="hint">These stay private to the admin.</p>
                   {overview.tickets.length === 0 ? <p className="hint">No ticket requests yet.</p> : null}
                   {overview.tickets.map((ticket) => (
                     <div className="plan-row" key={ticket.id}>
-                      <strong>{ticket.display_name}</strong>
+                      <strong>
+                        {ticket.display_name}
+                        {ticket.unread ? <span className="unread-badge">New</span> : null}
+                      </strong>
                       <div className="muted">
                         {ticket.movie_title ?? "No showing selected"} {ticket.time_label ?? ""}
                       </div>
                       {ticket.note ? <div>{ticket.note}</div> : null}
                     </div>
                   ))}
+                  {overview.ticketUnread ? (
+                    <button className="ghost" type="button" onClick={() => void act({ action: "tickets-seen" }).catch((err) => setError(err.message))}>
+                      Mark requests read
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className="share-card stack">

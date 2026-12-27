@@ -1,5 +1,6 @@
 import { googleCalendarUrl, icsFile, outlookCalendarUrl, outlookOfficeUrl, type CalendarShowing } from "@/lib/calendar";
 import { sql } from "@/lib/db";
+import { displayTitle } from "@/lib/format";
 import { bad, json } from "@/lib/http";
 import { ensureSeeded } from "@/lib/seed";
 import { addMinutes } from "@/lib/time";
@@ -29,7 +30,7 @@ async function loadShowing(id: string): Promise<(CalendarShowing & { id: string 
   const end = row.end_local || (row.runtime ? addMinutes(row.start_local, row.runtime) : addMinutes(row.start_local, 120));
   return {
     id: row.id,
-    title: row.title,
+    title: displayTitle(row.title),
     start: row.start_local,
     end,
     auditorium: row.auditorium,
@@ -48,7 +49,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return new Response(icsFile(showing, showing.id), {
       headers: {
         "content-type": "text/calendar; charset=utf-8",
-        "content-disposition": `attachment; filename="river-oaks-${showing.id}.ics"`,
+        "content-disposition": `inline; filename="river-oaks-${showing.id}.ics"`,
         "cache-control": "private, no-store",
       },
     });

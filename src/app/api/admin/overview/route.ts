@@ -3,6 +3,8 @@ import { featureGates } from "@/lib/features";
 import { bad, json } from "@/lib/http";
 import { refreshStatus } from "@/lib/refresh";
 import { requireStaff } from "@/lib/staff";
+import { ticketInviteToken } from "@/lib/ticketInvite";
+import { extraMovieRequests, pointHistory } from "@/lib/activity";
 
 export const dynamic = "force-dynamic";
 
@@ -77,8 +79,10 @@ export async function GET() {
           show_date: string | null;
           time_label: string | null;
           created_at: string;
+          unread: boolean;
         }>(
-          `select r.id, p.display_name, r.note, m.title as movie_title, s.show_date::text, s.time_label, r.created_at::text
+          `select r.id, p.display_name, r.note, m.title as movie_title, s.show_date::text, s.time_label, r.created_at::text,
+                  (r.admin_seen_at is null) as unread
            from ticket_requests r
            join profiles p on p.id = r.requester_id
            left join showings s on s.id = r.showing_id
@@ -87,6 +91,10 @@ export async function GET() {
            limit 100`,
         )
       : [];
+  const ticketUnread = staff.role === "admin" ? tickets.filter((ticket) => ticket.unread).length : 0;
+  const ticketInvite = staff.role === "admin" ? await ticketInviteToken() : undefined;
+  const extraMovies = staff.role === "admin" ? await extraMovieRequests().catch(() => []) : [];
+  const points = staff.role === "admin" ? await pointHistory().catch(() => []) : [];
 
   const coAdmins =
     staff.role === "admin"
@@ -102,6 +110,11 @@ export async function GET() {
     messages,
     recommendations,
     tickets,
+    ticketUnread,
+    ticketInvite,
+    extraMovies,
+    extraMovieUnread: extraMovies.length,
+    pointHistory: points,
     coAdmins,
     refresh: await refreshStatus(),
     featureGates: staff.role === "admin" ? await featureGates() : undefined,

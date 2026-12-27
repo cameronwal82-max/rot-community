@@ -6,7 +6,11 @@ const BOOLEAN_COLUMNS = new Set([
   "baseline",
   "cinema_savant",
   "has_password",
+  "has_ticket",
   "sold_out",
+  "ticket_guest",
+  "grandfathered",
+  "couples_pass",
 ]);
 
 export type SqliteDb = {
@@ -25,7 +29,7 @@ export async function openSqlite(path: string): Promise<SqliteDb> {
     const migration = toSqliteSql(await readFile(`migrations/${file}`, "utf8"));
     db.exec("begin");
     try {
-      for (const statement of splitSql(migration)) {
+      for (const statement of splitSql(migration).map(sqliteUpsert)) {
         try {
           db.exec(statement);
         } catch (error) {
@@ -58,7 +62,19 @@ export function toSqliteSql(sql: string): string {
     .replace(/add column if not exists/gi, "add column")
     .replace(/default now\(\)/gi, "default (datetime('now'))")
     .replace(/\btrue\b/gi, "1")
-    .replace(/\bfalse\b/gi, "0");
+    .replace(/\bfalse\b/gi, "0")
+    .replace(
+      /cast\(extract\(year from \(created_at at time zone 'America\/Chicago'\)\) as integer\)/gi,
+      "cast(substr(created_at, 1, 4) as integer)",
+    );
+}
+
+function sqliteUpsert(statement: string): string {
+  if (/^\s*insert\s+/i.test(statement) && /\bselect\b/i.test(statement) && /\bon conflict\b/i.test(statement)) {
+    const beforeConflict = statement.split(/\bon conflict\b/i)[0] ?? "";
+    if (!/\bwhere\b/i.test(beforeConflict)) return statement.replace(/\bon conflict\b/i, "where true on conflict");
+  }
+  return statement;
 }
 
 function splitSql(sql: string): string[] {
@@ -72,6 +88,7 @@ function prepareQuery(text: string, params: unknown[]): { sql: string; values: u
   let sql = text
     .replace(/now\(\)\s*-\s*interval\s*'15 minutes'/gi, "datetime('now', '-15 minutes')")
     .replace(/now\(\)/gi, "datetime('now')")
+    .replace(/::timestamptz\b/gi, "")
     .replace(/::text\b/g, "")
     .replace(/=\s*any\(\$(\d+)::(?:text|date)\[\]\)/gi, "in (select value from json_each($$$1))");
   if (/^\s*insert\s+/i.test(sql) && /\bselect\b/i.test(sql) && /\bon conflict\b/i.test(sql)) {

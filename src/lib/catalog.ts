@@ -2,6 +2,7 @@ import { sql } from "./db";
 import { ensureSeeded } from "./seed";
 import { maybeEnrichMedia, prepareCatalogMedia } from "./media";
 import { youtubeSearchUrl } from "./mediaMatch";
+import { listMovieUnlocks, listTagSuggestions, syncMovieExtras } from "./movieExtras";
 import { maybeRefresh } from "./refresh";
 import { chicagoToday } from "./time";
 
@@ -45,6 +46,7 @@ export async function loadCatalog() {
   void maybeRefresh();
   await prepareCatalogMedia();
   maybeEnrichMedia();
+  await syncMovieExtras().catch(() => undefined);
   const movies = await sql<MovieRow>(
     `select slug, title, link, runtime, rating, description, poster_url, letterboxd_url,
             release_year, trailer_url, trailer_title, trailer_search_url,
@@ -78,5 +80,7 @@ export async function loadCatalog() {
       };
     }).filter((movie) => movie.showings.length > 0),
     showings,
+    tagSuggestions: await listTagSuggestions().catch(() => []),
+    movieUnlocks: await listMovieUnlocks().catch(() => []),
   };
 }
