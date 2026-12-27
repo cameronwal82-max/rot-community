@@ -4,7 +4,7 @@ import { THEATER_SITE } from "./constants";
 import { sql } from "./db";
 import { syncMovieExtras } from "./movieExtras";
 import { KINO_RIVER_OAKS, parseKinoListings } from "./kinoListings";
-import { parseAuditorium, parseDateLinks, parseMoviePage, parseNowPlaying, type ParsedMovie } from "./parse";
+import { listingDates, parseAuditorium, parseMoviePage, parseNowPlaying, type ParsedMovie } from "./parse";
 import { safeLetterboxd, safePoster } from "./safe";
 import { enrichCatalog } from "./media";
 import { ensureSeeded } from "./seed";
@@ -96,16 +96,6 @@ function dateParam(iso: string): string {
   return `${m}/${d}/${y}`;
 }
 
-function upcomingDates(from: string, days: number): string[] {
-  const [y, m, d] = from.split("-").map(Number);
-  const out: string[] = [];
-  for (let i = 0; i < days; i++) {
-    const dt = new Date(Date.UTC(y, m - 1, d + i));
-    out.push(dt.toISOString().slice(0, 10));
-  }
-  return out;
-}
-
 async function letterboxdMap(): Promise<Record<string, string>> {
   return JSON.parse(await readFile(path.join(process.cwd(), "data/letterboxd.json"), "utf8")) as Record<string, string>;
 }
@@ -160,8 +150,7 @@ async function doRefresh(options: { force?: boolean; weekly?: boolean }): Promis
   try {
     const today = chicagoToday();
     const indexHtml = await fetchHtml(`${THEATER_SITE}/movies`);
-    let dates = parseDateLinks(indexHtml).filter((d) => d >= today);
-    if (dates.length === 0) dates = upcomingDates(today, 21);
+    const dates = listingDates(indexHtml, today);
 
     const merged = new Map<string, ParsedMovie>();
     let pagesOk = 0;

@@ -56,16 +56,58 @@ function ratingFrom(text: string): string | null {
   return match ? match[1].replace("PG13", "PG-13") : null;
 }
 
+function addListedDate(dates: Set<string>, raw: string) {
+  let value = raw.trim();
+  try {
+    value = decodeURIComponent(value);
+  } catch {
+    // Keep the raw value when it is not encoded.
+  }
+  const us = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (us) {
+    const month = Number(us[1]);
+    const day = Number(us[2]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      dates.add(`${us[3]}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}`);
+    }
+    return;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) dates.add(value);
+}
+
 export function parseDateLinks(html: string): string[] {
   const dates = new Set<string>();
-  const re = /[?&]date=(\d{1,2})\/(\d{1,2})\/(\d{4})/gi;
+  const linkRe = /[?&]date=([^"'&\s]+)/gi;
   let match: RegExpExecArray | null;
-  while ((match = re.exec(html))) {
-    const month = match[1].padStart(2, "0");
-    const day = match[2].padStart(2, "0");
-    dates.add(`${match[3]}-${month}-${day}`);
-  }
+  while ((match = linkRe.exec(html))) addListedDate(dates, match[1]);
+  const dataRe = /data-date\s*=\s*["']([^"']+)["']/gi;
+  while ((match = dataRe.exec(html))) addListedDate(dates, match[1]);
   return [...dates].sort();
+}
+
+export function endOfUpcomingMonth(today: string): string {
+  const [year, month] = today.split("-").map(Number);
+  return new Date(Date.UTC(year, month + 1, 0)).toISOString().slice(0, 10);
+}
+
+export function datesThrough(from: string, to: string): string[] {
+  const dates: string[] = [];
+  const [year, month, day] = from.split("-").map(Number);
+  const cursor = new Date(Date.UTC(year, month - 1, day));
+  while (cursor.toISOString().slice(0, 10) <= to) {
+    dates.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return dates;
+}
+
+export function listingDates(html: string, today: string): string[] {
+  const listed = parseDateLinks(html).filter((date) => date >= today);
+  const end = endOfUpcomingMonth(today);
+  if (listed.length === 0 || listed[listed.length - 1] < end) {
+    return [...new Set([...listed, ...datesThrough(today, end)])].sort();
+  }
+  return listed;
 }
 
 export function parseAuditorium(html: string): string | null {

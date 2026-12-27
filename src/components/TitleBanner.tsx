@@ -258,15 +258,17 @@ export function TitleBanner({
   name,
   art,
   large = false,
+  compact = false,
   locked = false,
 }: {
   name: string;
   art: string;
   large?: boolean;
+  compact?: boolean;
   locked?: boolean;
 }) {
   return (
-    <span className={`title-banner art-${art} ${large ? "large" : ""} ${locked ? "locked" : ""}`}>
+    <span className={`title-banner art-${art} ${large ? "large" : ""} ${compact ? "compact" : ""} ${locked ? "locked" : ""}`}>
       <span className="title-banner-art" aria-hidden="true">
         <BannerMark art={art} />
       </span>

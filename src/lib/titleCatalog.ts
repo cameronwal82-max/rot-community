@@ -1,3 +1,5 @@
+import { januaryUnlocks } from "./movieUnlocks.ts";
+
 export type TitleTheme = "prestige" | "comedy" | "horror" | "comics" | "action" | "classics" | "january" | "creative";
 
 export type TitleBanner = {
@@ -98,4 +100,19 @@ export function titleSets(theme: TitleTheme, extra: TitleBanner[] = []): TitleBa
   const sets: TitleBanner[][] = [];
   for (let i = 0; i < items.length; i += 3) sets.push(items.slice(i, i + 3));
   return sets;
+}
+
+const TITLE_ART = new Map<string, string>();
+for (const item of TITLE_BANNERS) {
+  if (!TITLE_ART.has(item.name)) TITLE_ART.set(item.name, item.art);
+}
+for (const item of januaryUnlocks()) {
+  if (!TITLE_ART.has(item.tag)) TITLE_ART.set(item.tag, item.motif);
+}
+
+export function artForTitle(name: string, extra: { name: string; art: string }[] = []): string {
+  const needle = name.trim();
+  const extraMatch = extra.find((item) => item.name === needle);
+  if (extraMatch?.art) return extraMatch.art;
+  return TITLE_ART.get(needle) || "ticket";
 }

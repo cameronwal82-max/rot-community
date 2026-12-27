@@ -1,6 +1,5 @@
-import { CharacterMark } from "@/components/CharacterMark";
-import { characterForTag } from "@/lib/ranks";
-import { cleanTagStyle } from "@/lib/tagStyles";
+import { TitleBanner } from "@/components/TitleBanner";
+import { artForTitle } from "@/lib/titleCatalog";
 
 export function actualName(person: { first_name?: string | null; display_name: string }): string {
   const first = person.first_name?.trim();
@@ -10,22 +9,14 @@ export function actualName(person: { first_name?: string | null; display_name: s
 
 export function GamerTicket({
   tag,
-  style,
-  background,
+  compact = false,
 }: {
   tag?: string | null;
   style?: string | null;
   background?: string;
+  compact?: boolean;
 }) {
   const text = tag?.trim();
   if (!text) return null;
-  const look = cleanTagStyle(style);
-  const character = characterForTag(text);
-  return (
-    <span className={`gamer-label style-${look} ${background ? `bg-${background}` : ""}`}>
-      <span className="gamer-label-art" aria-hidden="true" />
-      {character ? <CharacterMark icon={character.icon} /> : null}
-      <span className="gamer-label-text">{text}</span>
-    </span>
-  );
+  return <TitleBanner name={text} art={artForTitle(text)} compact={compact} />;
 }

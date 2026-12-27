@@ -135,14 +135,28 @@ export function weekStartSunday(date: string): string {
   return dt.toISOString().slice(0, 10);
 }
 
-export function formatWeek(weekStart: string): string {
-  const [y, m, d] = weekStart.split("-").map(Number);
-  const label = new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-US", {
+function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+function shortDay(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
   });
-  return `Week of ${label}`;
+}
+
+export function formatWeek(weekStart: string, month = weekStart.slice(0, 7)): string {
+  const monthStart = `${month}-01`;
+  const monthLast = monthDays(month).at(-1) ?? monthStart;
+  const start = weekStart < monthStart ? monthStart : weekStart;
+  const weekEnd = addDays(weekStart, 6);
+  const end = weekEnd > monthLast ? monthLast : weekEnd;
+  if (start > end) return shortDay(start);
+  return start === end ? shortDay(start) : `${shortDay(start)} – ${shortDay(end)}`;
 }
 
 export function monthDays(month: string): string[] {

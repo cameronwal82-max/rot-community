@@ -5,7 +5,7 @@ import { PlayerCard } from "@/components/PlayerCard";
 import { TitleBanner } from "@/components/TitleBanner";
 import { unlockMovieName } from "@/lib/format";
 import { prestigeFor } from "@/lib/ranks";
-import { TITLE_THEMES, titleSets, titleUnlockHint, titleUnlocked, type TitleBanner as TitleItem, type TitleTheme } from "@/lib/titleCatalog";
+import { TITLE_THEMES, artForTitle, titleSets, titleUnlockHint, titleUnlocked, type TitleBanner as TitleItem, type TitleTheme } from "@/lib/titleCatalog";
 
 export function TitlePicker({
   tag,
@@ -47,7 +47,7 @@ export function TitlePicker({
   const safePage = Math.min(page, Math.max(0, sets.length - 1));
   const current = sets[safePage] ?? [];
   const selected = tag.trim() || "Director";
-  const selectedArt = [...TITLE_THEMES.flatMap((item) => titleSets(item.id).flat()), ...extraJanuary].find((item) => item.name === selected)?.art || "ticket";
+  const selectedArt = artForTitle(selected, extraJanuary);
 
   function movieName(slug?: string) {
     const title = movieUnlocks.find((item) => item.slug === slug)?.title;

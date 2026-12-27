@@ -298,6 +298,7 @@ function MemberFace({
   background,
   rankEmblem,
   rankLabel,
+  compact = false,
 }: {
   member: Pick<Profile, "display_name" | "first_name" | "nickname" | "tag_style" | "avatar_emoji" | "avatar_color" | "avatar_photo">;
   size?: number;
@@ -305,13 +306,14 @@ function MemberFace({
   background?: string;
   rankEmblem?: string;
   rankLabel?: string;
+  compact?: boolean;
 }) {
   return (
-    <span className="member-id">
+    <span className={`member-id ${compact ? "compact" : ""}`}>
       <Avatar profile={member} size={size} frame={frame} rankEmblem={rankEmblem} />
-      <GamerTicket tag={member.nickname} style={member.tag_style} background={background} />
       <span className="member-real-name">{actualName(member)}</span>
       {rankLabel ? <span className="rank-chip">{rankLabel}</span> : null}
+      <GamerTicket tag={member.nickname} compact={compact} />
     </span>
   );
 }
@@ -359,7 +361,7 @@ function AttendeeFaces({
               <Avatar profile={face} size={28} rankEmblem={rank.emblem} />
               <span className="member-real-name">{actualName(face)}</span>
               <span className="rank-chip">{rank.label}</span>
-              <GamerTicket tag={face.nickname} style={face.tag_style} />
+              <GamerTicket tag={face.nickname} compact />
             </span>
             <span className="attendee-status">{attendeeStatus(row)}</span>
           </>
@@ -450,6 +452,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [chatMode, setChatMode] = useState<ChatMode>("group");
   const [dmWith, setDmWith] = useState("");
   const [communityFocus, setCommunityFocus] = useState<CommunityFocus>("going");
+  const [goingMonth, setGoingMonth] = useState("");
   const [seatDraft, setSeatDraft] = useState("");
   const seatShowing = useRef("");
   const [leavePrompt, setLeavePrompt] = useState<{ href: string; name: string; newTab: boolean } | null>(null);
@@ -779,10 +782,16 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       }));
   }, [movies, movieFilter, dateFilter, theaterFilter]);
 
-  const visibleShowings = (selectedMovie ? selectedMovie.showings : []).sort((a, b) => {
-    if (a.start_local !== b.start_local) return a.start_local.localeCompare(b.start_local);
-    return Number(a.auditorium === "1" ? 0 : 1) - Number(b.auditorium === "1" ? 0 : 1);
-  });
+  const linkedShowing = selectedShowing
+    ? movies.flatMap((movie) => movie.showings).find((showing) => showing.id === selectedShowing) ?? null
+    : null;
+  const sheetMonth = linkedShowing?.show_date.slice(0, 7) || browseMonth;
+  const visibleShowings = (selectedMovie ? selectedMovie.showings : [])
+    .filter((showing) => !sheetMonth || showing.show_date.slice(0, 7) === sheetMonth)
+    .sort((a, b) => {
+      if (a.start_local !== b.start_local) return a.start_local.localeCompare(b.start_local);
+      return Number(a.auditorium === "1" ? 0 : 1) - Number(b.auditorium === "1" ? 0 : 1);
+    });
   const showingWeeks = useMemo(() => {
     const weeks = new Map<string, Showing[]>();
     for (const showing of visibleShowings) {
@@ -791,7 +800,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       weeks.get(weekKey)!.push(showing);
     }
     return [...weeks.entries()];
-  }, [selectedMovie, selectedSlug]);
+  }, [selectedMovie, selectedSlug, sheetMonth, movies]);
   const monthChoices = useMemo(() => {
     const keys = new Set(grouped.map((item) => item.monthKey));
     if (today) keys.add(today.slice(0, 7));
@@ -802,6 +811,25 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const weekMovies = weekChoices.find((item) => item.weekKey === browseWeek)?.movies ?? [];
   useEffect(() => {
     if (!ready || !today || tab !== "movies") return;
+    if (linkedShowing) {
+      const month = linkedShowing.show_date.slice(0, 7);
+      const week = weekStartSunday(linkedShowing.show_date);
+      if (month === browseMonth && week === browseWeek) return;
+      setBrowseMonth(month);
+      setBrowseWeek(week);
+      return;
+    }
+    if (selectedSlug) {
+      const movie = movies.find((item) => item.slug === selectedSlug);
+      if (movie && browseMonth && !movie.showings.some((showing) => showing.show_date.startsWith(browseMonth))) {
+        const next = movie.showings.find((showing) => showing.show_date >= today) ?? movie.showings[0];
+        if (next) {
+          setBrowseMonth(next.show_date.slice(0, 7));
+          setBrowseWeek(weekStartSunday(next.show_date));
+          return;
+        }
+      }
+    }
     const month = browseMonth || today.slice(0, 7);
     const weeks = grouped.find((item) => item.monthKey === month)?.weeks ?? [];
     const currentWeek = weekStartSunday(today);
@@ -818,7 +846,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     }
     setBrowseMonth(month);
     setBrowseWeek(week);
-  }, [ready, today, tab, browseMonth, browseWeek, grouped]);
+  }, [ready, today, tab, browseMonth, browseWeek, grouped, linkedShowing, selectedSlug, movies]);
   const activeShowing = selectedSlug ? visibleShowings.find((showing) => showing.id === selectedShowing) ?? null : null;
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelPad, setPanelPad] = useState(0);
@@ -848,6 +876,59 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     const observer = new ResizeObserver(keepChipVisible);
     observer.observe(panel);
     return () => observer.disconnect();
+  }, [activeShowing?.id, group, profile?.id]);
+
+  useEffect(() => {
+    if (!activeShowing || !profile) return;
+    const mine = (group?.attendance ?? []).find(
+      (row) => row.showing_id === activeShowing.id && row.profile_id === profile.id,
+    );
+    if (!mine || (mine.status !== "going" && mine.status !== "interested")) return;
+    const sheet = document.querySelector(".movie-sheet");
+    const panel = panelRef.current;
+    if (!(sheet instanceof HTMLElement) || !panel) return;
+
+    let startY = 0;
+    let startX = 0;
+    let armed = false;
+    const typingInPanel = () => {
+      const active = document.activeElement;
+      return active instanceof HTMLElement && panel.contains(active) && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+    };
+    const onStart = (event: TouchEvent) => {
+      if (!window.matchMedia("(max-width: 980px)").matches || typingInPanel()) return;
+      const target = event.target;
+      if (target instanceof Node && panel.contains(target)) return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      startY = touch.clientY;
+      startX = touch.clientX;
+      armed = true;
+    };
+    const onMove = (event: TouchEvent) => {
+      if (!armed || typingInPanel()) return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      const up = startY - touch.clientY;
+      const sideways = Math.abs(touch.clientX - startX);
+      if (up > 40 && up > sideways) {
+        armed = false;
+        dismissShowtimePanel();
+      }
+    };
+    const onEnd = () => {
+      armed = false;
+    };
+    sheet.addEventListener("touchstart", onStart, { passive: true });
+    sheet.addEventListener("touchmove", onMove, { passive: true });
+    sheet.addEventListener("touchend", onEnd);
+    sheet.addEventListener("touchcancel", onEnd);
+    return () => {
+      sheet.removeEventListener("touchstart", onStart);
+      sheet.removeEventListener("touchmove", onMove);
+      sheet.removeEventListener("touchend", onEnd);
+      sheet.removeEventListener("touchcancel", onEnd);
+    };
   }, [activeShowing?.id, group, profile?.id]);
 
   useEffect(() => {
@@ -936,6 +1017,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     lastHistoryView.current = view;
   }, [tab, selectedSlug, selectedShowing, profileId, chatMode, dmWith, communityFocus, showJoin, showWelcome, calendarPrompt, leavePrompt, editing, boxOpen, browseMonth, browseWeek]);
 
+  function dismissShowtimePanel() {
+    replaceView({ ...currentView(), showing: "", dialog: "" });
+  }
+
   function replaceView(next: AppView) {
     applyingHistory.current = true;
     applyView(next);
@@ -1003,6 +1088,11 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setProfileId("");
     if (id === "community" && tab !== "community") setCommunityFocus("going");
     window.scrollTo(0, 0);
+  }
+
+  function focusShowingMonth(showDate: string) {
+    setBrowseMonth(showDate.slice(0, 7));
+    setBrowseWeek(weekStartSunday(showDate));
   }
 
   function goLogoHome() {
@@ -1168,7 +1258,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       setSeatDraft(mine?.seat ?? "");
       setTicketPrompt(showingId);
       const movie = movies.find((item) => item.showings.some((showing) => showing.id === showingId));
-      if (movie) {
+      const showing = movie?.showings.find((item) => item.id === showingId);
+      if (movie && showing) {
+        focusShowingMonth(showing.show_date);
         setTab("movies");
         setSelectedSlug(movie.slug);
         setSelectedShowing(showingId);
@@ -1544,7 +1636,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
           >
             {weekChoices.map((week) => (
               <option key={week.weekKey} value={week.weekKey}>
-                {formatWeek(week.weekKey)}
+                {formatWeek(week.weekKey, browseMonth)}
               </option>
             ))}
           </select>
@@ -1693,7 +1785,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     <p className="hint" key={review.profile_id}>
                       {(() => {
                         const member = group?.members.find((item) => item.id === review.profile_id);
-                        return member ? <MemberFace member={member} size={18} /> : review.display_name;
+                        return member ? <MemberFace member={member} size={18} compact /> : review.display_name;
                       })()} · {review.stars}/5{review.body ? ` · ${review.body}` : ""}
                     </p>
                   ))}
@@ -1734,7 +1826,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
               <div className="showtime-weeks">
                 {showingWeeks.map(([weekKey, weekShowings]) => (
                   <section className="showtime-week" key={weekKey}>
-                    <h4>{formatWeek(weekKey)}</h4>
+                    <h4>{formatWeek(weekKey, sheetMonth)}</h4>
                     <div className="showtime-list">
                       {weekShowings.map((showing) => (
                         <button
@@ -2234,45 +2326,124 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                   ))}
                 </div>
               ) : communityFocus === "going" ? (
-                <div className="stack">
+                <div className="stack going-chart">
                   {!featureAccess.attendance ? (
                     passwordCard
                   ) : upcomingGoing().length === 0 ? (
                     <p className="hint">Nobody has marked an upcoming showing yet. Open a movie and mark a showtime as going.</p>
                   ) : (
-                    upcomingGoing().map(({ movie, showing, people }) => {
-                      const mine = people.find((row) => row.profile_id === profile.id);
+                    (() => {
+                      const rows = upcomingGoing();
+                      const months = [...new Set(rows.map((row) => row.showing.show_date.slice(0, 7)))].sort();
+                      const month =
+                        goingMonth && months.includes(goingMonth)
+                          ? goingMonth
+                          : months.includes((today || "").slice(0, 7))
+                            ? today.slice(0, 7)
+                            : months[0] || "";
+                      const monthRows = rows.filter((row) => row.showing.show_date.startsWith(month));
+                      const people = new Map<string, { member: Profile; plans: { movie: Movie; showing: Showing; status: "going" | "interested" }[] }>();
+                      for (const row of monthRows) {
+                        for (const person of row.people) {
+                          const member = group.members.find((item) => item.id === person.profile_id);
+                          if (!member) continue;
+                          const current = people.get(member.id) ?? { member, plans: [] };
+                          current.plans.push({ movie: row.movie, showing: row.showing, status: person.status });
+                          people.set(member.id, current);
+                        }
+                      }
+                      const sections = [...people.values()].sort((a, b) => actualName(a.member).localeCompare(actualName(b.member)));
                       return (
-                        <article className="going-card" key={showing.id}>
-                          <button
-                            className="going-open"
-                            type="button"
-                            onClick={() => {
-                              setCalendarPrompt(false);
-                              setLeavePrompt(null);
-                              setProfileId("");
-                              setTab("movies");
-                              setSelectedSlug(movie.slug);
-                              setSelectedShowing(showing.id);
-                            }}
-                          >
-                            <strong>{displayTitle(movie.title)}</strong>
-                            <span className="muted">
-                              {formatDay(showing.show_date)} · {showing.time_label} · Theater {showing.auditorium ?? "TBA"}
-                              {showing.sold_out ? " · sold out" : ""}
-                            </span>
-                          </button>
-                          <AttendeeFaces rows={people} members={group.members} stats={group.stats} limit={8} onOpen={openMember} />
-                          {mine?.status === "going" ? (
-                            <p className="hint">You're going{mine.has_ticket ? " · Ticket" : ""}{mine.seat ? ` · seat ${mine.seat}` : ""}.</p>
-                          ) : (
-                            <button className="primary" type="button" onClick={() => void setAttendance(showing.id, "going").catch((err) => setError(err.message))}>
-                              Join the showing
-                            </button>
-                          )}
-                        </article>
+                        <>
+                          <label className="label">
+                            Month
+                            <select value={month} onChange={(event) => setGoingMonth(event.target.value)}>
+                              {months.map((item) => (
+                                <option key={item} value={item}>
+                                  {formatMonth(item)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          {sections.length === 0 ? <p className="hint">No one has marked a showing in this month yet.</p> : null}
+                          {sections.map(({ member, plans }) => {
+                            const ordered = [...plans].sort((a, b) => a.showing.start_local.localeCompare(b.showing.start_local));
+                            const weeks: { week: string; plans: typeof ordered }[] = [];
+                            for (const plan of ordered) {
+                              const week = weekStartSunday(plan.showing.show_date);
+                              const last = weeks.at(-1);
+                              if (!last || last.week !== week) weeks.push({ week, plans: [plan] });
+                              else last.plans.push(plan);
+                            }
+                            return (
+                              <article className="going-person" key={member.id}>
+                                <button className="going-person-head" type="button" onClick={() => openMember(member.id)}>
+                                  <Avatar
+                                    profile={member}
+                                    size={48}
+                                    frame={group.looks?.[member.id]?.frame}
+                                    rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem}
+                                  />
+                                  <span className="going-person-id">
+                                    <span className="member-real-name">{actualName(member)}</span>
+                                    <GamerTicket tag={member.nickname} />
+                                  </span>
+                                </button>
+                                {weeks.map((block) => (
+                                  <section className="going-week-block" key={`${member.id}-${block.week}`}>
+                                    <p className="going-week">{formatWeek(block.week, month)}</p>
+                                    <div className="going-movies">
+                                      {block.plans.map((plan) => {
+                                        const alreadyGoing = (group.attendance ?? []).some(
+                                          (row) => row.showing_id === plan.showing.id && row.profile_id === profile.id && row.status === "going",
+                                        );
+                                        return (
+                                          <div className="going-movie-wrap" key={`${member.id}-${plan.showing.id}`}>
+                                            <button
+                                              className="going-movie"
+                                              type="button"
+                                              onClick={() => {
+                                                setCalendarPrompt(false);
+                                                setLeavePrompt(null);
+                                                setProfileId("");
+                                                focusShowingMonth(plan.showing.show_date);
+                                                setTab("movies");
+                                                setSelectedSlug(plan.movie.slug);
+                                                setSelectedShowing(plan.showing.id);
+                                              }}
+                                            >
+                                              {plan.movie.poster_url ? (
+                                                <img src={plan.movie.poster_url} alt="" />
+                                              ) : (
+                                                <span className="poster-fallback">{displayTitle(plan.movie.title)}</span>
+                                              )}
+                                              <strong>{displayTitle(plan.movie.title)}</strong>
+                                              <span className="muted">
+                                                {formatDay(plan.showing.show_date)} · {plan.showing.time_label}
+                                              </span>
+                                              <span className={`going-status ${plan.status}`}>{plan.status === "going" ? "Going" : "Interested"}</span>
+                                            </button>
+                                            {alreadyGoing ? null : (
+                                              <button
+                                                className="ghost going-join"
+                                                type="button"
+                                                onClick={() => void setAttendance(plan.showing.id, "going").catch((err) => setError(err.message))}
+                                              >
+                                                Join
+                                              </button>
+                                            )}
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </section>
+                                ))}
+                              </article>
+                            );
+                          })}
+                        </>
                       );
-                    })
+                    })()
                   )}
                 </div>
               ) : communityFocus === "chat" ? (
@@ -2301,7 +2472,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                             setDmWith(member.id);
                           }}
                         >
-                          <MemberFace member={member} size={22} />
+                          <MemberFace member={member} size={22} compact />
                           <UnreadBadge count={unread.dms[member.id] ?? 0} />
                         </button>
                       ))}
@@ -2322,7 +2493,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         {messages.map((message) => (
                           <div className="message" key={message.id}>
                             <button className="message-who" type="button" onClick={() => openMember(message.sender_id)}>
-                              <MemberFace member={message} frame={group.looks?.[message.sender_id]?.frame} background={group.looks?.[message.sender_id]?.background} />
+                              <MemberFace member={message} frame={group.looks?.[message.sender_id]?.frame} background={group.looks?.[message.sender_id]?.background} compact />
                               <RankEmblem emblem={prestigeFor(group.stats?.[message.sender_id]?.seen ?? 0).emblem} size={16} />
                             </button>
                             <MessageBody body={message.body} />
@@ -2357,7 +2528,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                                 const member = group.members.find((item) => item.id === pick.profile_id);
                                 return member ? (
                                   <button className="message-who" type="button" onClick={() => openMember(member.id)}>
-                                    <MemberFace member={member} size={18} />
+                                    <MemberFace member={member} size={18} compact />
                                   </button>
                                 ) : (
                                   <span className="muted">{pick.display_name}</span>
@@ -2505,6 +2676,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           className="plan-main"
                           type="button"
                           onClick={() => {
+                            focusShowingMonth(row.showing.show_date);
                             setTab("movies");
                             setSelectedSlug(row.movie.slug);
                             setSelectedShowing(row.showing_id);
@@ -2545,6 +2717,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           className="plan-main"
                           type="button"
                           onClick={() => {
+                            focusShowingMonth(row.showing.show_date);
                             setTab("movies");
                             setSelectedSlug(row.movie.slug);
                             setSelectedShowing(row.showing_id);
@@ -2979,7 +3152,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     .filter((row) => row.status === "going")
                     .map((row) => (
                       <p className="box-person" key={row.profile_id}>
-                        <MemberFace member={faceFor(group.members, row.profile_id, row.display_name)} size={28} />
+                        <MemberFace member={faceFor(group.members, row.profile_id, row.display_name)} size={28} compact />
                         <span>{row.seat ? `Seat ${row.seat}` : row.has_ticket ? "Ticket" : "Going"}</span>
                       </p>
                     ))

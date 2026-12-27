@@ -5,7 +5,9 @@ import {
   chicagoOffset,
   chicagoToday,
   formatChicagoStamp,
+  formatWeek,
   toChicagoLocal,
+  weekStartSunday,
 } from "../src/lib/time.ts";
 import { joinedBeforeStart } from "../src/lib/activityRules.ts";
 
@@ -38,6 +40,15 @@ test("Chicago offsets cover standard time and daylight time", () => {
   assert.equal(chicagoOffset("2026-12-29T21:00:00"), "-06:00");
   assert.equal(chicagoOffset("2027-03-16T21:00:00"), "-05:00");
   assert.equal(chicagoOffset("2026-07-15T19:00:00"), "-05:00");
+});
+
+test("weeks that cross a month stay inside the selected month", () => {
+  assert.equal(weekStartSunday("2026-12-31"), "2026-12-27");
+  assert.equal(weekStartSunday("2027-01-01"), "2026-12-27");
+  assert.equal(formatWeek("2026-12-27", "2026-12"), "Dec 27 – Dec 31");
+  assert.equal(formatWeek("2026-12-27", "2027-01"), "Jan 1 – Jan 2");
+  assert.equal(formatWeek("2027-01-31", "2027-01"), "Jan 31");
+  assert.equal(formatWeek("2027-01-31", "2027-02"), "Feb 1 – Feb 6");
 });
 
 test("Tuesday 9 PM refresh stays on Chicago time", () => {

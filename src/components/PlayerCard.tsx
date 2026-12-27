@@ -1,12 +1,13 @@
 import { MovieEmblem } from "@/components/MovieEmblem";
 import { RankEmblem } from "@/components/RankEmblem";
+import { TitleBanner } from "@/components/TitleBanner";
 import { prestigeFor } from "@/lib/ranks";
+import { artForTitle } from "@/lib/titleCatalog";
 
 export function PlayerCard({
   emblem = "ticket",
   nickname,
   firstName,
-  card = "ticket",
   seen = 0,
 }: {
   emblem?: string;
@@ -17,15 +18,11 @@ export function PlayerCard({
 }) {
   const prestige = prestigeFor(seen);
   const tag = nickname?.trim() || "Director";
-  const cardKey = card.startsWith("card-film-") ? "film" : card.replace(/^card-/, "") || "ticket";
   return (
     <div className="player-card">
       <MovieEmblem emblem={emblem || "ticket"} size={46} />
       <div className="player-card-mid">
-        <div className={`calling-card-art card-${cardKey}`}>
-          <span className="calling-card-mark" aria-hidden="true" />
-          <span className="calling-card-nick">{tag}</span>
-        </div>
+        <TitleBanner name={tag} art={artForTitle(tag)} />
         <strong className="player-card-name">{firstName}</strong>
       </div>
       <div className="player-card-stats">

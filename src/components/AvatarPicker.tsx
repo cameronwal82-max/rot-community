@@ -95,8 +95,8 @@ export function AvatarPicker({
           {photo ? <img src={photo} alt="" /> : <AvatarFace emoji={emoji} name={preview.first_name || preview.display_name || "?"} size={56} />}
         </span>
         <div className="member-id">
-          <GamerTicket tag={previewTag} style={tagStyle} />
           <strong className="member-real-name">{actualName({ first_name: preview.first_name, display_name: preview.display_name || "You" })}</strong>
+          <GamerTicket tag={previewTag} />
         </div>
       </div>
       {hideTag ? null : (
@@ -166,7 +166,7 @@ export function AvatarPicker({
                   disabled={!unlocked}
                   onClick={() => onTagStyle(style.id)}
                 >
-                  <GamerTicket tag={previewTag} style={style.id} />
+                  <GamerTicket tag={previewTag} />
                   <span>{unlocked ? style.label : `${style.label} · locked`}</span>
                 </button>
               );
