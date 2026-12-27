@@ -21,6 +21,8 @@ test("movie and showtime restore from a direct link", () => {
   assert.equal(view.tab, "movies");
   assert.equal(view.movie, "WERWULF");
   assert.equal(view.showing, "show-1");
+  assert.equal(view.focus, "chat");
+  assert.equal(viewSearch(view, ""), "?movie=WERWULF&showing=show-1");
 });
 
 test("month and week stay with the movies view", () => {

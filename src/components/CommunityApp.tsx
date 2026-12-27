@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectedAccounts } from "@/components/ConnectedAccounts";
 import { api, apiUrl, appPath, assetUrl, siteUrl } from "@/lib/clientApi";
-import { defaultView, historyAction, readView, sameView, viewHref, type AppView, type ChatMode, type CommunityFocus, type Tab } from "@/lib/appView";
+import { defaultView, historyAction, readView, viewHref, type AppView, type ChatMode, type CommunityFocus, type Tab } from "@/lib/appView";
 import { blockedRecommendation } from "@/lib/recommendRules";
 import { destinationName, isExternalHref, splitMessageLinks } from "@/lib/externalLink";
 import { prefersReducedMotion, TheaterFx, type FxBurst } from "@/components/TheaterFx";
@@ -1054,7 +1054,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     const view = currentView();
     const href = viewHref(view, window.location.pathname, window.location.search, window.location.hash);
     const now = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (href === now && sameView(view, readView(window.location.search))) {
+    // Compare the URL the view writes. Fields the query string drops, such as
+    // community focus while browsing movies, must not push a duplicate entry.
+    if (href === now) {
       lastHistoryView.current = view;
       return;
     }
@@ -1565,7 +1567,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       member: profileId,
       chat: chatMode,
       withId: dmWith,
-      focus: tab === "community" ? communityFocus : "going",
+      focus: tab === "community" ? communityFocus : "chat",
       dialog: showWelcome ? "welcome" : showJoin ? "join" : editing ? "edit" : boxOpen ? "box" : calendarPrompt ? "calendar" : leavePrompt ? "leave" : factOpen ? "fact" : "",
       month: tab === "movies" ? browseMonth : "",
       week: tab === "movies" ? browseWeek : "",
