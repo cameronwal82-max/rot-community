@@ -58,7 +58,7 @@ export function ConnectedAccounts({
           Connect your own Google account, choose a calendar, and add a showing as an event. Calendar links still work without connecting.
         </p>
         {googleLocked ? (
-          <p className="hint">Set a free password on your profile to connect Google Calendar. Calendar links still work without it.</p>
+          <p className="hint">Create an optional login to save your profile and connect Google Calendar. Calendar links still work without a login. Everything stays free.</p>
         ) : !connections?.googleConfigured ? (
           <p className="hint">Google Calendar connection is not set up on this site yet. Use the calendar links on each showing.</p>
         ) : connections.googleConnected ? (

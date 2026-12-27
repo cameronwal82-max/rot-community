@@ -80,7 +80,7 @@ assert(group.data.members?.some((member) => member.display_name === 'Alex "Al"')
 
 const blairProfile = await blair.fetch("/api/profile", {
   method: "POST",
-  body: JSON.stringify({ firstName: "Blair", cinemaSavant: false }),
+  body: JSON.stringify({ firstName: "Blair", cinemaSavant: true }),
 });
 assert(blairProfile.response.ok, "blair profile");
 assert(blairProfile.data.profile.display_name === "Blair", "first name alone is shown when there is no nickname");
@@ -187,19 +187,18 @@ const missingAnswer = await unanswered.fetch("/api/profile", {
   method: "POST",
   body: JSON.stringify({ firstName: "No Answer" }),
 });
-assert(missingAnswer.response.status === 400, "cinema savant answer required");
-
-const ticket = await blair.fetch("/api/tickets", {
+assert(missingAnswer.response.status === 400, "cinema savant confirmation required");
+const declined = jar();
+const declinedJoin = await declined.fetch("/api/profile", {
+  method: "POST",
+  body: JSON.stringify({ firstName: "Declined", cinemaSavant: false }),
+});
+assert(declinedJoin.response.status === 400, "normal join requires Cinema Savant confirmation");
+const memberTicket = await blair.fetch("/api/tickets", {
   method: "POST",
   body: JSON.stringify({ showingId: showing.id, note: "Could use one more seat" }),
 });
-assert(ticket.response.ok && ticket.data.id, "blair can ask a member for a ticket");
-const alexTickets = await alex.fetch("/api/tickets");
-assert(!alexTickets.data.requests?.some((row) => row.id === ticket.data.id), "non-owner cannot see another member's ticket request");
-const blairTickets = await blair.fetch("/api/tickets");
-assert(blairTickets.data.requests?.some((row) => row.id === ticket.data.id), "requester can see their ticket request");
-const stolenThread = await alex.fetch(`/api/tickets/${ticket.data.id}`);
-assert(stolenThread.response.status === 404, "non-owner cannot read another member's ticket thread");
+assert(memberTicket.response.status === 403, "regular members cannot send ticket requests");
 
 const ownerCode = process.env.OWNER_CLAIM_CODE;
 if (ownerCode) {
@@ -208,16 +207,6 @@ if (ownerCode) {
     body: JSON.stringify({ code: ownerCode }),
   });
   assert(claimed.response.ok, "owner claim");
-  const ownerInbox = await alex.fetch("/api/tickets");
-  assert(ownerInbox.data.isOwner === true, "claimed owner");
-  assert(ownerInbox.data.requests?.some((row) => row.id === ticket.data.id), "owner sees ticket requests");
-  const reply = await alex.fetch(`/api/tickets/${ticket.data.id}`, {
-    method: "POST",
-    body: JSON.stringify({ body: "I can look for a ticket." }),
-  });
-  assert(reply.response.ok, "owner can reply");
-  const blairThread = await blair.fetch(`/api/tickets/${ticket.data.id}`);
-  assert(blairThread.data.messages?.some((message) => message.body === "I can look for a ticket."), "requester sees owner reply");
 }
 
 const googleStart = await alex.fetch("/api/google/start");
@@ -243,6 +232,27 @@ if (ownerCode) {
   const overview = await admin.fetch("/api/admin/overview");
   assert(overview.data.role === "admin", "admin role");
   assert(Array.isArray(overview.data.tickets), "admin can view ticket requests");
+  assert(overview.data.ticketInvite, "admin can see the special ticket invite");
+  const guest = jar();
+  const guestJoin = await guest.fetch("/api/profile", {
+    method: "POST",
+    body: JSON.stringify({ firstName: "Guest", ticketInvite: overview.data.ticketInvite, cinemaSavant: false }),
+  });
+  assert(guestJoin.response.ok, "special invite can join");
+  const ticket = await guest.fetch("/api/tickets", {
+    method: "POST",
+    body: JSON.stringify({ showingId: showing.id, note: "Could use one more seat", invite: overview.data.ticketInvite }),
+  });
+  assert(ticket.response.ok && ticket.data.id, "special invite can request a ticket");
+  const alexTickets = await alex.fetch("/api/tickets");
+  assert(!alexTickets.data.requests?.some((row) => row.id === ticket.data.id), "regular members cannot see ticket requests");
+  const guestTickets = await guest.fetch("/api/tickets");
+  assert(guestTickets.data.requests?.some((row) => row.id === ticket.data.id), "guest can see their ticket request");
+  const stolenThread = await alex.fetch(`/api/tickets/${ticket.data.id}`);
+  assert(stolenThread.response.status === 404, "regular members cannot read another ticket thread");
+  const adminTickets = await admin.fetch("/api/admin/overview");
+  assert(adminTickets.data.tickets?.some((row) => row.id === ticket.data.id), "admin sees ticket requests");
+  assert((adminTickets.data.ticketUnread ?? 0) >= 1, "admin sees unread ticket requests");
   const adminRefresh = await admin.fetch("/api/admin/action", { method: "POST", body: JSON.stringify({ action: "refresh" }) });
   assert(adminRefresh.data.keptLastGood === true || adminRefresh.data.ok === true, "admin manual refresh keeps last good data");
   const invite = await admin.fetch("/api/admin/action", {
@@ -264,6 +274,7 @@ if (ownerCode) {
   const helperOverview = await helper.fetch("/api/admin/overview");
   assert(helperOverview.data.role === "coadmin", "co-admin role");
   assert(helperOverview.data.tickets?.length === 0, "co-admin cannot view ticket requests");
+  assert(!helperOverview.data.ticketInvite, "co-admin cannot see the special ticket invite");
   const helperShare = await helper.fetch("/api/admin/action", {
     method: "POST",
     body: JSON.stringify({ action: "rotate-share", groupId: group.data.group.id }),

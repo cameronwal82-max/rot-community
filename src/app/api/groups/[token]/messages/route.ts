@@ -1,3 +1,4 @@
+import { markConversationRead, unreadCounts } from "@/lib/chatReads";
 import { sql } from "@/lib/db";
 import { ensureDefaultGroup } from "@/lib/defaultGroup";
 import { canUseFeature } from "@/lib/features";
@@ -16,8 +17,12 @@ type MessageRow = {
   body: string;
   created_at: string;
   display_name: string;
+  first_name: string | null;
+  nickname: string | null;
+  tag_style: string | null;
   avatar_emoji: string | null;
   avatar_color: string;
+  avatar_photo: string | null;
 };
 
 async function memberIds(groupId: string): Promise<Set<string>> {
@@ -31,8 +36,9 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   if (profile) await ensureDefaultGroup();
   const group = await requireMember(token, profile);
   if (!group || !profile) return bad("Join this group first", 403);
-  if (!(await canUseFeature(profile, "messages"))) return bad("Set a password to use messages", 403);
+  if (!(await canUseFeature(profile, "messages"))) return bad("Create an optional login to save and access messages", 403);
   const url = new URL(request.url);
+  if (url.searchParams.get("unread") === "1") return json(await unreadCounts(group.id, profile.id));
   const withId = url.searchParams.get("with");
   const after = url.searchParams.get("after");
 
@@ -40,7 +46,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     const members = await memberIds(group.id);
     if (!members.has(withId) || withId === profile.id) return bad("Unknown member", 404);
     const rows = await sql<MessageRow>(
-      `select m.id, m.sender_id, m.recipient_id, m.body, m.created_at::text, p.display_name, p.avatar_emoji, p.avatar_color
+      `select m.id, m.sender_id, m.recipient_id, m.body, m.created_at::text, p.display_name, p.first_name, p.nickname, p.tag_style, p.avatar_emoji, p.avatar_color, p.avatar_photo
        from messages m join profiles p on p.id = m.sender_id
        where m.group_id = $1
          and m.recipient_id is not null
@@ -54,7 +60,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   }
 
   const rows = await sql<MessageRow>(
-    `select m.id, m.sender_id, m.recipient_id, m.body, m.created_at::text, p.display_name, p.avatar_emoji, p.avatar_color
+    `select m.id, m.sender_id, m.recipient_id, m.body, m.created_at::text, p.display_name, p.first_name, p.nickname, p.tag_style, p.avatar_emoji, p.avatar_color, p.avatar_photo
      from messages m join profiles p on p.id = m.sender_id
      where m.group_id = $1 and m.recipient_id is null
        and ($2::text is null or m.created_at > $2::timestamptz)
@@ -73,9 +79,18 @@ export async function POST(request: Request, context: { params: Promise<{ token:
   if (profile) await ensureDefaultGroup();
   const group = await requireMember(token, profile);
   if (!group || !profile) return bad("Join this group first", 403);
-  if (!(await canUseFeature(profile, "messages"))) return bad("Set a password to use messages", 403);
+  if (!(await canUseFeature(profile, "messages"))) return bad("Create an optional login to save and access messages", 403);
   if (!rateLimit(`msg:${profile.id}`, 30, 60_000)) return bad("Slow down a little", 429);
-  const payload = (await request.json().catch(() => null)) as { body?: string; recipientId?: string | null } | null;
+  const payload = (await request.json().catch(() => null)) as { body?: string; recipientId?: string | null; read?: string } | null;
+  if (typeof payload?.read === "string" && payload.read) {
+    const conversation = payload.read;
+    if (conversation !== "group") {
+      const members = await memberIds(group.id);
+      if (!members.has(conversation) || conversation === profile.id) return bad("Unknown member", 404);
+    }
+    await markConversationRead(group.id, profile.id, conversation);
+    return json(await unreadCounts(group.id, profile.id));
+  }
   const body = cleanBody(payload?.body);
   if (!body) return bad("Write a message");
   const recipient = payload?.recipientId ?? null;

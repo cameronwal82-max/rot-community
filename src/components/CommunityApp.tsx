@@ -3,26 +3,43 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectedAccounts } from "@/components/ConnectedAccounts";
 import { api, apiUrl, appPath, assetUrl, siteUrl } from "@/lib/clientApi";
-import { defaultView, readView, sameView, viewHref, type AppView, type ChatMode, type CommunityFocus, type Tab } from "@/lib/appView";
+import { defaultView, historyAction, readView, sameView, viewHref, type AppView, type ChatMode, type CommunityFocus, type Tab } from "@/lib/appView";
+import { blockedRecommendation } from "@/lib/recommendRules";
 import { destinationName, isExternalHref, splitMessageLinks } from "@/lib/externalLink";
 import { prefersReducedMotion, TheaterFx, type FxBurst } from "@/components/TheaterFx";
-import { TicketInbox, TicketRequestCard } from "@/components/TicketDesk";
-import { APP_ABOUT, APP_NAME, APP_SUBTITLE, AVATAR_COLORS, AVATAR_EMOJI, GENRES, NOTICE } from "@/lib/constants";
-import { displayTitle, formatMemberName } from "@/lib/format";
+import { AvatarPicker, compressPhoto } from "@/components/AvatarPicker";
+import { EmblemPicker } from "@/components/EmblemPicker";
+import { PlayerCard } from "@/components/PlayerCard";
+import { MovieEmblem } from "@/components/MovieEmblem";
+import { AvatarFace } from "@/components/CharacterMark";
+import { GamerTicket, actualName } from "@/components/GamerTicket";
+import { RankEmblem } from "@/components/RankEmblem";
+import { APP_NAME, AVATAR_COLORS, GENRES, NOTICE } from "@/lib/constants";
+import { displayTitle, formatMemberName, unlockMovieName } from "@/lib/format";
 import { movieTheme, themeEmoji } from "@/lib/movieTheme";
-import { formatDay, formatMonth, formatWeek, monthDays, weekStartSunday } from "@/lib/time";
+import { prestigeFor } from "@/lib/ranks";
+import { nextCelebration } from "@/lib/celebration";
+import { CelebrationFx, type Celebration } from "@/components/CelebrationFx";
+import { SHOP_ITEMS } from "@/lib/shopCatalog";
+import { compareCounterItems, planNeedsTicket } from "@/lib/counterFlow";
+import { googleCalendarUrl } from "@/lib/calendar";
+import { addMinutes, chicagoToday, chicagoYear, formatChicagoStamp, formatDay, formatMonth, formatWeek, weekStartSunday } from "@/lib/time";
 
 type Profile = {
   id: string;
   display_name: string;
   first_name?: string | null;
   nickname?: string | null;
+  tag_style?: string | null;
   avatar_emoji: string | null;
   avatar_color: string;
+  avatar_photo?: string | null;
   bio: string | null;
   favorite_genre: string | null;
   letterboxd_username?: string | null;
   cinema_savant?: boolean | null;
+  ticket_guest?: boolean | null;
+  couples_pass?: boolean | null;
   has_password?: boolean;
 };
 
@@ -72,12 +89,80 @@ type Attendance = {
   status: "going" | "interested";
   display_name: string;
   seat?: string | null;
+  has_ticket?: boolean | null;
+};
+
+type MovieInterest = {
+  movie_slug: string;
+  profile_id: string;
+  display_name: string;
+};
+
+type CounterItem = {
+  key: string;
+  group: "going" | "interested";
+  movie: Movie;
+  showing: Showing | null;
+  seat: string | null;
+  hasTicket: boolean;
 };
 
 type Watched = {
   movie_slug: string;
   profile_id: string;
   display_name: string;
+  seen_year?: number | null;
+  title?: string | null;
+};
+
+type ActivityStats = {
+  seen: number;
+  reviews: number;
+  awards: number;
+  recommends: number;
+  together: number;
+  points: number;
+};
+
+type ShopLook = {
+  frame: string;
+  background: string;
+  title: string;
+  badge: string;
+  emblem?: string;
+  card?: string;
+  customLabel: string;
+  customColor: string;
+  customIcon: string;
+  customKind: string;
+};
+
+type ShopState = {
+  points: number;
+  credits: number;
+  movies: string[];
+  owned: string[];
+  equipped: Record<string, string>;
+  custom: { kind: string; label: string; color: string; icon: string } | null;
+  items?: { id: string; slot: string; name: string; cost: number; seen?: number; movie?: string }[];
+  progress?: { id: string; slot: "title" | "emblem" | "card"; name: string; seen?: number; movie?: string; prestige?: number }[];
+  prestige?: number;
+};
+
+type MovieUnlock = {
+  slug: string;
+  title: string;
+  avatarName: string;
+  tag: string;
+  motif: string;
+  cardName: string;
+};
+
+type Review = {
+  profile_id: string;
+  display_name: string;
+  stars: number;
+  body: string;
 };
 
 type Recommendation = {
@@ -88,15 +173,34 @@ type Recommendation = {
   title: string;
   note: string | null;
   poster_url: string | null;
+  vote_count?: number;
+  voted?: boolean;
+};
+
+type MonthlyAward = {
+  month: string;
+  title: string;
+  recommender_id?: string | null;
+  recommender_name: string;
+  vote_count: number;
+  movie_slug: string | null;
 };
 
 type GroupState = {
-  group: { id: string; name: string; shareToken: string };
+  group: { id: string; name: string; shareToken: string; isDefault?: boolean };
+  awards?: MonthlyAward[];
+  awardMonth?: string;
+  looks?: Record<string, ShopLook>;
+  shop?: ShopState | null;
+  stats?: Record<string, ActivityStats>;
   me: Profile;
   members: Profile[];
   attendance: Attendance[];
+  movieInterests?: MovieInterest[];
   watched: Watched[];
   recommendations: Recommendation[];
+  together?: { showingId: string; movieSlug: string; title: string | null; companions: { id: string; name: string }[]; confirmed: string[] }[];
+  reward?: { credited: boolean; needsException: boolean; pending: boolean; reason: string };
   featureAccess?: FeatureAccess;
 };
 
@@ -107,8 +211,12 @@ type Message = {
   body: string;
   created_at: string;
   display_name: string;
+  first_name?: string | null;
+  nickname?: string | null;
+  tag_style?: string | null;
   avatar_emoji: string | null;
   avatar_color: string;
+  avatar_photo?: string | null;
 };
 
 type Connections = {
@@ -123,14 +231,50 @@ type Connections = {
 function Avatar({
   profile,
   size = 28,
+  frame,
+  rankEmblem,
 }: {
-  profile: Pick<Profile, "display_name" | "first_name" | "avatar_emoji" | "avatar_color">;
+  profile: Pick<Profile, "display_name" | "first_name" | "avatar_emoji" | "avatar_color" | "avatar_photo">;
   size?: number;
+  frame?: string;
+  rankEmblem?: string;
 }) {
   return (
-    <span className="avatar" style={{ background: profile.avatar_color, width: size, height: size }}>
-      {profile.avatar_emoji || (profile.first_name || profile.display_name).slice(0, 1).toUpperCase()}
+    <span className="avatar-wrap" style={{ width: size, height: size }}>
+      <span className={`avatar ${frame ? `frame-${frame}` : ""}`} style={{ background: profile.avatar_color, width: size, height: size }}>
+        {profile.avatar_photo ? <img src={profile.avatar_photo} alt="" /> : <AvatarFace emoji={profile.avatar_emoji} name={profile.first_name || profile.display_name} size={size} />}
+      </span>
+      {rankEmblem ? (
+        <span className="rank-badge">
+          <RankEmblem emblem={rankEmblem} size={Math.max(12, Math.round(size * 0.42))} />
+        </span>
+      ) : null}
     </span>
+  );
+}
+
+function RankCard({
+  member,
+  stats,
+  look,
+}: {
+  member: Profile;
+  stats?: ActivityStats;
+  look?: ShopLook;
+}) {
+  return (
+    <div className={`player-shell ${look?.background ? `bg-${look.background}` : ""}`}>
+      <PlayerCard
+        emblem={look?.emblem || "ticket"}
+        nickname={member.nickname}
+        firstName={member.first_name || member.display_name}
+        card={look?.card || "ticket"}
+        seen={stats?.seen ?? 0}
+      />
+      <p className="hint">
+        {stats?.seen ?? 0} seen · {stats?.reviews ?? 0} reviews · {stats?.together ?? 0} with others · {stats?.points ?? 0} points
+      </p>
+    </div>
   );
 }
 
@@ -139,36 +283,107 @@ function faceFor(members: Profile[], profileId: string, displayName: string) {
   return {
     display_name: displayName,
     first_name: member?.first_name ?? displayName,
+    nickname: member?.nickname ?? null,
+    tag_style: member?.tag_style ?? "ticket",
     avatar_emoji: member?.avatar_emoji ?? null,
     avatar_color: member?.avatar_color ?? AVATAR_COLORS[0],
+    avatar_photo: member?.avatar_photo ?? null,
   };
+}
+
+function MemberFace({
+  member,
+  size = 28,
+  frame,
+  background,
+  rankEmblem,
+  rankLabel,
+}: {
+  member: Pick<Profile, "display_name" | "first_name" | "nickname" | "tag_style" | "avatar_emoji" | "avatar_color" | "avatar_photo">;
+  size?: number;
+  frame?: string;
+  background?: string;
+  rankEmblem?: string;
+  rankLabel?: string;
+}) {
+  return (
+    <span className="member-id">
+      <Avatar profile={member} size={size} frame={frame} rankEmblem={rankEmblem} />
+      <GamerTicket tag={member.nickname} style={member.tag_style} background={background} />
+      <span className="member-real-name">{actualName(member)}</span>
+      {rankLabel ? <span className="rank-chip">{rankLabel}</span> : null}
+    </span>
+  );
+}
+
+function UnreadBadge({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <span className="unread-badge" aria-label={`${count} unread`}>
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
+
+function attendeeStatus(row: Attendance) {
+  if (row.status === "going" && row.seat) return `Seat ${row.seat}`;
+  if (row.status === "going" && row.has_ticket) return "Ticket";
+  return row.status === "going" ? "Going" : "Interested";
 }
 
 function AttendeeFaces({
   rows,
   members,
+  stats,
   limit = 4,
+  onOpen,
 }: {
   rows: Attendance[];
   members: Profile[];
+  stats?: Record<string, ActivityStats>;
   limit?: number;
+  onOpen?: (profileId: string) => void;
 }) {
   if (rows.length === 0) return null;
   const ordered = [...rows].sort((a, b) => Number(a.status !== "going") - Number(b.status !== "going"));
   const shown = ordered.slice(0, limit);
   const extra = ordered.length - shown.length;
   return (
-    <span className="attendee-faces">
-      {shown.map((row) => (
-        <span className={`attendee-face ${row.status}`} key={`${row.profile_id}-${row.showing_id}-${row.status}`}>
-          <Avatar profile={faceFor(members, row.profile_id, row.display_name)} size={22} />
-          <span className="attendee-name">{row.display_name}</span>
-          {row.status === "going" && row.seat ? <span className="attendee-seat">{row.seat}</span> : null}
-          <span className="attendee-status">{row.status === "going" ? "Going" : "Interested"}</span>
-        </span>
-      ))}
+    <div className="attendee-faces">
+      {shown.map((row) => {
+        const face = faceFor(members, row.profile_id, row.display_name);
+        const rank = prestigeFor(stats?.[row.profile_id]?.seen ?? 0);
+        const body = (
+          <>
+            <span className="attendee-who">
+              <Avatar profile={face} size={28} rankEmblem={rank.emblem} />
+              <span className="member-real-name">{actualName(face)}</span>
+              <span className="rank-chip">{rank.label}</span>
+              <GamerTicket tag={face.nickname} style={face.tag_style} />
+            </span>
+            <span className="attendee-status">{attendeeStatus(row)}</span>
+          </>
+        );
+        return onOpen ? (
+          <button
+            className={`attendee-face ${row.status}`}
+            type="button"
+            key={`${row.profile_id}-${row.showing_id}-${row.status}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpen(row.profile_id);
+            }}
+          >
+            {body}
+          </button>
+        ) : (
+          <span className={`attendee-face ${row.status}`} key={`${row.profile_id}-${row.showing_id}-${row.status}`}>
+            {body}
+          </span>
+        );
+      })}
       {extra > 0 ? <span className="attendee-more">+{extra}</span> : null}
-    </span>
+    </div>
   );
 }
 
@@ -176,6 +391,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [name, setName] = useState("");
   const [nickname, setNickname] = useState("");
+  const [tagStyle, setTagStyle] = useState("ticket");
   const [password, setPassword] = useState("");
   const [signFirst, setSignFirst] = useState("");
   const [signNick, setSignNick] = useState("");
@@ -200,11 +416,32 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [ownerClaimConfigured, setOwnerClaimConfigured] = useState(false);
   const [editing, setEditing] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [seenYear, setSeenYear] = useState(chicagoYear());
+  const [seenPick, setSeenPick] = useState("");
+  const [extraMovie, setExtraMovie] = useState("");
+  const [couplesPass, setCouplesPass] = useState(false);
+  const [togetherPick, setTogetherPick] = useState<string[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewStars, setReviewStars] = useState(5);
+  const [reviewBody, setReviewBody] = useState("");
+  const [rankMode, setRankMode] = useState<"seen" | "awards">("seen");
+  const [rankYear, setRankYear] = useState("all");
+  const [seenYearOpen, setSeenYearOpen] = useState("");
+  const [customLabel, setCustomLabel] = useState("");
+  const [customKind, setCustomKind] = useState<"badge" | "title">("badge");
+  const [customColor, setCustomColor] = useState(AVATAR_COLORS[0]);
+  const [customIcon, setCustomIcon] = useState("ticket");
   const [restore, setRestore] = useState("");
   const [showRestore, setShowRestore] = useState(false);
   const [restoreOut, setRestoreOut] = useState("");
   const [movies, setMovies] = useState<Movie[]>([]);
-  const [today, setToday] = useState("");
+  const [movieUnlocks, setMovieUnlocks] = useState<MovieUnlock[]>([]);
+  const [today, setToday] = useState(() => chicagoToday());
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const lastCelebration = useRef<string | null>(null);
   const [group, setGroup] = useState<GroupState | null>(null);
   const [needsJoin, setNeedsJoin] = useState(Boolean(shareToken));
   const [inviteName, setInviteName] = useState("ROT Community");
@@ -217,6 +454,15 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const seatShowing = useRef("");
   const [leavePrompt, setLeavePrompt] = useState<{ href: string; name: string; newTab: boolean } | null>(null);
   const [calendarPrompt, setCalendarPrompt] = useState(false);
+  const [ticketPrompt, setTicketPrompt] = useState("");
+  const [ticketDraft, setTicketDraft] = useState(false);
+  const [boxOpen, setBoxOpen] = useState(false);
+  const [boxIndex, setBoxIndex] = useState(0);
+  const [boxDone, setBoxDone] = useState(false);
+  const [boxBridge, setBoxBridge] = useState(false);
+  const [boxPick, setBoxPick] = useState("");
+  const [boxQueue, setBoxQueue] = useState<CounterItem[]>([]);
+  const [boxResults, setBoxResults] = useState<{ showingId: string; title: string; when: string; seat: string; skipped: boolean; group: "going" | "interested" }[]>([]);
   const historyReady = useRef(false);
   const applyingHistory = useRef(false);
   const [dateFilter, setDateFilter] = useState("all");
@@ -224,9 +470,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [theaterFilter, setTheaterFilter] = useState("all");
   const [selectedSlug, setSelectedSlug] = useState("");
   const [selectedShowing, setSelectedShowing] = useState("");
-  const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({});
-  const [openWeeks, setOpenWeeks] = useState<Record<string, boolean>>({});
+  const [browseMonth, setBrowseMonth] = useState("");
+  const [browseWeek, setBrowseWeek] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [unread, setUnread] = useState<{ total: number; group: number; dms: Record<string, number> }>({ total: 0, group: 0, dms: {} });
   const [chatError, setChatError] = useState("");
   const [scoresPending, setScoresPending] = useState(false);
   const [draft, setDraft] = useState("");
@@ -236,7 +483,6 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [calendarLinks, setCalendarLinks] = useState<Record<string, string> | null>(null);
   const [connections, setConnections] = useState<Connections | null>(null);
   const [ready, setReady] = useState(false);
-  const [browseView, setBrowseView] = useState<"weeks" | "unique">("weeks");
   const [burst, setBurst] = useState<FxBurst | null>(null);
   const [statusNote, setStatusNote] = useState("");
 
@@ -293,7 +539,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const shareUrl = siteUrl();
 
   const loadCatalog = useCallback(async () => {
-    const data = await api<{ movies: Movie[]; today: string }>("/api/catalog");
+    const data = await api<{ movies: Movie[]; today: string; movieUnlocks?: MovieUnlock[] }>("/api/catalog");
+    if (data.movieUnlocks) setMovieUnlocks(data.movieUnlocks);
     setMovies((current) =>
       data.movies.map((movie) => {
         const previous = current.find((item) => item.slug === movie.slug);
@@ -374,6 +621,37 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   }, [loadCatalog, loadGroup, openCommunity, shareToken]);
 
   useEffect(() => {
+    if (!editing || !profile) return;
+    setName(profile.first_name || profile.display_name);
+    setNickname(profile.nickname ?? "");
+    setTagStyle(profile.tag_style || "ticket");
+    setEmoji(profile.avatar_emoji ?? "");
+    setColor(profile.avatar_color);
+    setBio(profile.bio ?? "");
+    setGenre(profile.favorite_genre ?? "");
+    setCinemaSavant(profile.cinema_savant == null ? "" : profile.cinema_savant ? "yes" : "no");
+  }, [editing, profile?.id]);
+
+  useEffect(() => {
+    if (!ready || profile || shareToken) return;
+    let entered = "";
+    try { entered = localStorage.getItem("rot_entered") ?? ""; } catch { entered = ""; }
+    const params = new URLSearchParams(window.location.search);
+    if (entered || params.get("movie") || params.get("tab") || params.get("dialog") === "join") return;
+    setShowWelcome(true);
+  }, [ready, profile, shareToken]);
+
+  useEffect(() => {
+    if (!group || !selectedSlug || !featureAccess.seen) {
+      setReviews([]);
+      return;
+    }
+    void api<{ reviews: Review[] }>(`/api/groups/${group.group.shareToken}/reviews?movie=${encodeURIComponent(selectedSlug)}`)
+      .then((data) => setReviews(data.reviews))
+      .catch(() => setReviews([]));
+  }, [group, selectedSlug, featureAccess.seen]);
+
+  useEffect(() => {
     void loadConnections().catch(() => undefined);
   }, [loadConnections]);
 
@@ -414,6 +692,46 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       clearInterval(timer);
     };
   }, [group, tab, chatMode, dmWith, communityFocus]);
+
+  useEffect(() => {
+    if (!group || !featureAccess.messages) {
+      setUnread({ total: 0, group: 0, dms: {} });
+      return;
+    }
+    let stop = false;
+    const pull = async () => {
+      const data = await api<{ total: number; group: number; dms: Record<string, number> }>(
+        `/api/groups/${group.group.shareToken}/messages?unread=1`,
+      );
+      if (!stop) setUnread({ total: data.total, group: data.group, dms: data.dms ?? {} });
+    };
+    void pull().catch(() => undefined);
+    const timer = setInterval(() => {
+      void pull().catch(() => undefined);
+    }, 4000);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, [group, featureAccess.messages]);
+
+  useEffect(() => {
+    if (!group || !featureAccess.messages || tab !== "community" || communityFocus !== "chat" || profileId) return;
+    if (chatMode === "dm" && !dmWith) return;
+    const conversation = chatMode === "dm" ? dmWith : "group";
+    let stop = false;
+    void api<{ total: number; group: number; dms: Record<string, number> }>(`/api/groups/${group.group.shareToken}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ read: conversation }),
+    })
+      .then((data) => {
+        if (!stop) setUnread({ total: data.total, group: data.group, dms: data.dms ?? {} });
+      })
+      .catch(() => undefined);
+    return () => {
+      stop = true;
+    };
+  }, [group, featureAccess.messages, tab, communityFocus, chatMode, dmWith, profileId, messages.length]);
 
   const calendarShowingId = selectedShowing;
 
@@ -474,12 +792,33 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     }
     return [...weeks.entries()];
   }, [selectedMovie, selectedSlug]);
-  const uniqueMovies = useMemo(() => {
-    return movies
-      .filter((movie) => movieFilter === "all" || movie.slug === movieFilter)
-      .filter((movie) => filteredShowings(movie).length > 0)
-      .sort((a, b) => displayTitle(a.title).localeCompare(displayTitle(b.title)));
-  }, [movies, movieFilter, dateFilter, theaterFilter]);
+  const monthChoices = useMemo(() => {
+    const keys = new Set(grouped.map((item) => item.monthKey));
+    if (today) keys.add(today.slice(0, 7));
+    if (browseMonth) keys.add(browseMonth);
+    return [...keys].sort();
+  }, [grouped, today, browseMonth]);
+  const weekChoices = grouped.find((item) => item.monthKey === browseMonth)?.weeks ?? [];
+  const weekMovies = weekChoices.find((item) => item.weekKey === browseWeek)?.movies ?? [];
+  useEffect(() => {
+    if (!ready || !today || tab !== "movies") return;
+    const month = browseMonth || today.slice(0, 7);
+    const weeks = grouped.find((item) => item.monthKey === month)?.weeks ?? [];
+    const currentWeek = weekStartSunday(today);
+    const week =
+      browseWeek && (weeks.length === 0 || weeks.some((item) => item.weekKey === browseWeek))
+        ? browseWeek
+        : weeks.some((item) => item.weekKey === currentWeek)
+          ? currentWeek
+          : weeks[0]?.weekKey || currentWeek;
+    if (month === browseMonth && week === browseWeek) return;
+    if (!browseMonth && historyIndex.current === 0) {
+      replaceView({ ...currentView(), tab: "movies", month, week });
+      return;
+    }
+    setBrowseMonth(month);
+    setBrowseWeek(week);
+  }, [ready, today, tab, browseMonth, browseWeek, grouped]);
   const activeShowing = selectedSlug ? visibleShowings.find((showing) => showing.id === selectedShowing) ?? null : null;
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelPad, setPanelPad] = useState(0);
@@ -527,6 +866,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   }, [burst]);
 
   const historyIndex = useRef(0);
+  const lastHistoryView = useRef<AppView | null>(null);
 
   useEffect(() => {
     const restored = readView(window.location.search);
@@ -536,6 +876,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     const href = viewHref(initial, window.location.pathname, window.location.search, window.location.hash);
     window.history.replaceState({ rot: true, index: 0, leave: null }, "", href);
     historyIndex.current = 0;
+    lastHistoryView.current = initial;
     historyReady.current = true;
     queueMicrotask(() => {
       applyingHistory.current = false;
@@ -546,8 +887,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       historyIndex.current = typeof state?.index === "number" ? state.index : 0;
       const view = readView(window.location.search);
       applyView(view);
+      lastHistoryView.current = view;
       if (view.dialog === "leave" && state?.leave) setLeavePrompt(state.leave);
       else setLeavePrompt(null);
+      if (view.dialog !== "calendar") setCalendarPrompt(false);
       queueMicrotask(() => {
         applyingHistory.current = false;
       });
@@ -561,6 +904,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       const href = anchor.href;
       if (!isExternalHref(href)) return;
       event.preventDefault();
+      setCalendarPrompt(false);
       setLeavePrompt({ href, name: destinationName(href), newTab: anchor.target === "_blank" });
     };
     window.addEventListener("popstate", onPop);
@@ -578,16 +922,26 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     const view = currentView();
     const href = viewHref(view, window.location.pathname, window.location.search, window.location.hash);
     const now = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (href === now && sameView(view, readView(window.location.search))) return;
-    historyIndex.current += 1;
-    window.history.pushState({ rot: true, index: historyIndex.current, leave: leavePrompt }, "", href);
-  }, [tab, selectedSlug, selectedShowing, profileId, chatMode, dmWith, communityFocus, showJoin, calendarPrompt, leavePrompt]);
+    if (href === now && sameView(view, readView(window.location.search))) {
+      lastHistoryView.current = view;
+      return;
+    }
+    const previous = lastHistoryView.current;
+    if (historyAction(previous, view) === "replace") {
+      window.history.replaceState({ rot: true, index: historyIndex.current, leave: leavePrompt }, "", href);
+    } else {
+      historyIndex.current += 1;
+      window.history.pushState({ rot: true, index: historyIndex.current, leave: leavePrompt }, "", href);
+    }
+    lastHistoryView.current = view;
+  }, [tab, selectedSlug, selectedShowing, profileId, chatMode, dmWith, communityFocus, showJoin, showWelcome, calendarPrompt, leavePrompt, editing, boxOpen, browseMonth, browseWeek]);
 
   function replaceView(next: AppView) {
     applyingHistory.current = true;
     applyView(next);
     const href = viewHref(next, window.location.pathname, window.location.search, window.location.hash);
     window.history.replaceState({ rot: true, index: historyIndex.current, leave: null }, "", href);
+    lastHistoryView.current = next;
     queueMicrotask(() => {
       applyingHistory.current = false;
     });
@@ -601,9 +955,81 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     replaceView(parent);
   }
 
+  function backFromMovie() {
+    closeOverlays();
+    const grid: AppView = {
+      ...currentView(),
+      tab: "movies",
+      movie: "",
+      showing: "",
+      member: "",
+      dialog: "",
+      month: browseMonth,
+      week: browseWeek,
+    };
+    if (historyIndex.current > 0 && window.history.state?.rot) {
+      window.history.back();
+      return;
+    }
+    replaceView(grid);
+  }
+
+  function closeOverlays() {
+    setCalendarPrompt(false);
+    setLeavePrompt(null);
+    setTicketPrompt("");
+    setShowJoin(false);
+    setBoxOpen(false);
+    setEditing(false);
+    setShowWelcome(false);
+  }
+
+  function openMember(id: string) {
+    if (!group?.members.some((member) => member.id === id)) return;
+    closeOverlays();
+    setSelectedSlug("");
+    setSelectedShowing("");
+    setTab("community");
+    setCommunityFocus("members");
+    setProfileId(id);
+    window.scrollTo(0, 0);
+  }
+
+  function openTab(id: Tab) {
+    closeOverlays();
+    setTab(id);
+    setSelectedSlug("");
+    setSelectedShowing("");
+    setProfileId("");
+    if (id === "community" && tab !== "community") setCommunityFocus("going");
+    window.scrollTo(0, 0);
+  }
+
+  function goLogoHome() {
+    const month = today ? today.slice(0, 7) : browseMonth;
+    const weeks = grouped.find((item) => item.monthKey === month)?.weeks ?? [];
+    const currentWeek = today ? weekStartSunday(today) : browseWeek;
+    const week = weeks.some((item) => item.weekKey === currentWeek) ? currentWeek : weeks[0]?.weekKey || currentWeek;
+    closeOverlays();
+    setTab("movies");
+    setSelectedSlug("");
+    setSelectedShowing("");
+    setProfileId("");
+    setBrowseMonth(month);
+    setBrowseWeek(week);
+    window.scrollTo(0, 0);
+  }
+
   function playFx(kind: FxBurst["kind"], movie: Movie | null = selectedMovie) {
     if (!movie || prefersReducedMotion()) return;
     setBurst({ id: Date.now(), kind, theme: movieTheme(movie) });
+  }
+
+  function playCelebration(label: string) {
+    if (prefersReducedMotion()) return;
+    const kind = nextCelebration(lastCelebration.current);
+    lastCelebration.current = kind;
+    setCelebration({ id: Date.now(), kind, label });
   }
 
   function peopleFor(showingId: string) {
@@ -635,9 +1061,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   }
 
   function attendanceLockedHint() {
-    if (!profile) return "Join with a first name, then set a password on Profile, to see who is going.";
+    if (!profile) return "Join with a first name to see who is going. An optional login can save and access your profile.";
     if (!group) return "Join the community to see who is going.";
-    if (!featureAccess.attendance) return "Set a password on Profile to see who is going.";
+    if (!featureAccess.attendance) return "Create an optional login on Profile to save and access who's going.";
     return "";
   }
 
@@ -668,17 +1094,26 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       body: JSON.stringify({
         firstName: name,
         nickname,
+        tagStyle,
         avatarEmoji: emoji,
         avatarColor: color,
         bio,
         favoriteGenre: genre,
-        cinemaSavant: cinemaSavant === "" ? profile?.cinema_savant : cinemaSavant === "yes",
+        cinemaSavant: true,
+        couplesPass,
       }),
     });
     setProfile(data.profile);
     const me = await api<{ featureAccess?: FeatureAccess }>("/api/me");
     if (me.featureAccess) setFeatureAccess(me.featureAccess);
     if (data.restoreCode) setRestoreOut(data.restoreCode);
+    if (photoFile && (group?.shop?.credits ?? 0) >= 50) {
+      const blob = await compressPhoto(photoFile);
+      const form = new FormData();
+      form.set("photo", blob, "avatar.jpg");
+      const saved = await api<{ avatar_photo: string }>("/api/profile/avatar", { method: "POST", body: form });
+      setProfile((current) => (current ? { ...current, avatar_photo: saved.avatar_photo } : current));
+    }
     if (shareToken) {
       await api(`/api/groups/${shareToken}/join`, { method: "POST", body: "{}" });
       await loadGroup();
@@ -725,8 +1160,86 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setStatusNote(status === "going" ? "You're going." : status === "interested" ? "Marked interested." : "Your choice was removed.");
     if (status === "going") {
       playFx("going");
-      setCalendarPrompt(true);
+      playCelebration("Going");
+      setLeavePrompt(null);
+      setCalendarPrompt(false);
+      const mine = data.attendance.find((row) => row.showing_id === showingId && row.profile_id === profile?.id);
+      setTicketDraft(Boolean(mine?.has_ticket));
+      setSeatDraft(mine?.seat ?? "");
+      setTicketPrompt(showingId);
+      const movie = movies.find((item) => item.showings.some((showing) => showing.id === showingId));
+      if (movie) {
+        setTab("movies");
+        setSelectedSlug(movie.slug);
+        setSelectedShowing(showingId);
+      }
+    } else {
+      setTicketPrompt("");
     }
+  }
+
+  function finishTicketStep(offerCalendar = false) {
+    setTicketPrompt("");
+    setCalendarPrompt(Boolean(offerCalendar && selectedShowing && !boxOpen));
+  }
+
+  function appleCalendarHref(showingId: string) {
+    return apiUrl(`/api/calendar/${encodeURIComponent(showingId)}?format=ics`);
+  }
+
+  function googleCalendarHref(movie: Movie, showing: Showing) {
+    const end = showing.end_local || addMinutes(showing.start_local, movie.runtime || 120);
+    return googleCalendarUrl({
+      title: displayTitle(movie.title),
+      start: showing.start_local,
+      end,
+      auditorium: showing.auditorium,
+      ticket: showing.ticket_url,
+      rating: movie.rating,
+      runtime: movie.runtime,
+    });
+  }
+
+  async function saveTicket(showingId: string, hasTicket: boolean, seat: string) {
+    if (!group) {
+      setShowJoin(true);
+      return;
+    }
+    if (hasTicket && !seat.trim()) throw new Error("Enter a seat like H12");
+    const data = await api<GroupState>(`/api/groups/${group.group.shareToken}/attendance`, {
+      method: "POST",
+      body: JSON.stringify({ showingId, hasTicket, seat: hasTicket ? seat : "" }),
+    });
+    setGroup(data);
+    setStatusNote(hasTicket ? (seat.trim() ? `Ticket saved · ${seat.trim().toUpperCase()}` : "Ticket saved.") : "Ticket cleared.");
+    finishTicketStep();
+  }
+
+  async function setMovieInterest(movieSlug: string, interested: boolean) {
+    if (!group) {
+      setShowJoin(true);
+      return;
+    }
+    const data = await api<GroupState>(`/api/groups/${group.group.shareToken}/interest`, {
+      method: "POST",
+      body: JSON.stringify({ movieSlug, interested }),
+    });
+    setGroup(data);
+    setStatusNote(interested ? "Marked interested." : "Your choice was removed.");
+    setCalendarPrompt(false);
+    setTicketPrompt("");
+  }
+
+  async function markGoingQuiet(showingId: string) {
+    if (!group) {
+      setShowJoin(true);
+      return;
+    }
+    const data = await api<GroupState>(`/api/groups/${group.group.shareToken}/attendance`, {
+      method: "POST",
+      body: JSON.stringify({ showingId, status: "going" }),
+    });
+    setGroup(data);
   }
 
   async function setSeat(showingId: string, seat: string) {
@@ -742,25 +1255,35 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setStatusNote(seat.trim() ? `Seat ${seat.trim().toUpperCase()} saved.` : "Seat removed.");
   }
 
-  async function setSeen(movieSlug: string, seen: boolean) {
+  async function setSeen(movieSlug: string, seen: boolean, exception?: "couples" | "full_price") {
     if (!group) {
       setShowJoin(true);
       return;
     }
     const data = await api<GroupState>(`/api/groups/${group.group.shareToken}/watched`, {
       method: "POST",
-      body: JSON.stringify({ movieSlug, seen }),
+      body: JSON.stringify({ movieSlug, seen, year: seenYear, exception }),
     });
     setGroup(data);
+    if (data.reward?.needsException) {
+      setExtraMovie(movieSlug);
+      return;
+    }
+    setExtraMovie("");
+    setSeenPick("");
+    if (data.reward?.pending) setStatusNote("This extra movie is waiting for admin approval.");
+    else if (seen && data.reward?.credited) setStatusNote("Marked seen.");
+    else if (seen && data.reward?.reason === "not-eligible") setStatusNote("Marked seen. Credit needs a River Oaks showing you joined before it started, after it ends.");
+    else if (seen && data.reward?.reason === "overlap") setStatusNote("Marked seen. Overlapping showings do not earn extra credit.");
   }
 
   async function addRecommendation() {
     if (!group) return;
+    if (!pickSlug) throw new Error("Choose a River Oaks film");
     const data = await api<GroupState>(`/api/groups/${group.group.shareToken}/recommendations`, {
       method: "POST",
       body: JSON.stringify({
-        movieSlug: pickSlug || null,
-        title: pickTitle,
+        movieSlug: pickSlug,
         note: pickNote,
       }),
     });
@@ -768,6 +1291,15 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setPickTitle("");
     setPickSlug("");
     setPickNote("");
+  }
+
+  async function voteRecommendation(id: string) {
+    if (!group) return;
+    const data = await api<GroupState>(`/api/groups/${group.group.shareToken}/recommendations`, {
+      method: "POST",
+      body: JSON.stringify({ voteId: id }),
+    });
+    setGroup(data);
   }
 
   async function removeRecommendation(id: string) {
@@ -829,7 +1361,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       chat: chatMode,
       withId: dmWith,
       focus: tab === "community" ? communityFocus : "going",
-      dialog: showJoin ? "join" : calendarPrompt ? "calendar" : leavePrompt ? "leave" : "",
+      dialog: showWelcome ? "welcome" : showJoin ? "join" : editing ? "edit" : boxOpen ? "box" : calendarPrompt ? "calendar" : leavePrompt ? "leave" : "",
+      month: tab === "movies" ? browseMonth : "",
+      week: tab === "movies" ? browseWeek : "",
     };
   }
 
@@ -842,8 +1376,22 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setDmWith(view.withId);
     setCommunityFocus(view.focus);
     setShowJoin(view.dialog === "join");
+    setShowWelcome(view.dialog === "welcome");
+    setEditing(view.dialog === "edit");
     setCalendarPrompt(view.dialog === "calendar");
+    setBoxOpen(view.dialog === "box");
+    setTicketPrompt("");
+    if (view.dialog !== "calendar") setCalendarPrompt(false);
     if (view.dialog !== "leave") setLeavePrompt(null);
+    if (view.dialog !== "join") setShowJoin(false);
+    if (view.dialog !== "box") {
+      setBoxBridge(false);
+      setBoxPick("");
+    }
+    if (view.tab === "movies") {
+      setBrowseMonth(view.month);
+      setBrowseWeek(view.week);
+    }
   }
 
   const viewedMember = group?.members.find((member) => member.id === profileId) ?? null;
@@ -858,60 +1406,168 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     .filter((row): row is NonNullable<typeof row> => Boolean(row))
     .sort((a, b) => a.showing.start_local.localeCompare(b.showing.start_local));
   const mySeen = (group?.watched ?? []).filter((row) => row.profile_id === profile?.id);
+  const myMovieInterests = (group?.movieInterests ?? [])
+    .filter((row) => row.profile_id === profile?.id)
+    .map((row) => movies.find((movie) => movie.slug === row.movie_slug))
+    .filter((movie): movie is Movie => Boolean(movie))
+    .filter((movie) => !myPlans.some((plan) => plan.movie.slug === movie.slug));
+  const goingPlans = myPlans.filter((row) => row.status === "going");
+  const interestedPlans = myPlans.filter((row) => row.status === "interested");
+  function upcomingPlan(row: (typeof myPlans)[number]) {
+    return !today || row.showing.show_date >= today;
+  }
+  function buildCounterQueue(): CounterItem[] {
+    const going = goingPlans.filter(upcomingPlan).map((row) => ({
+      key: row.showing_id,
+      group: "going" as const,
+      movie: row.movie,
+      showing: row.showing,
+      seat: row.seat ?? null,
+      hasTicket: Boolean(row.has_ticket),
+      status: "going" as const,
+      start: row.showing.start_local,
+    }));
+    const interestedShowings = interestedPlans.filter(upcomingPlan).map((row) => ({
+      key: row.showing_id,
+      group: "interested" as const,
+      movie: row.movie,
+      showing: row.showing,
+      seat: row.seat ?? null,
+      hasTicket: Boolean(row.has_ticket),
+      status: "interested" as const,
+      start: row.showing.start_local,
+    }));
+    const interestedMovies = myMovieInterests.map((movie) => ({
+      key: `movie:${movie.slug}`,
+      group: "interested" as const,
+      movie,
+      showing: null,
+      seat: null,
+      hasTicket: false,
+      status: "interested" as const,
+      start: "9999",
+    }));
+    return [...going, ...interestedShowings, ...interestedMovies]
+      .sort(compareCounterItems)
+      .map(({ status: _status, start: _start, ...item }) => item);
+  }
+  const counterQueue = buildCounterQueue();
+  const boxItem = boxQueue[boxIndex] ?? null;
+  const boxShowing = boxItem?.showing ?? boxItem?.movie.showings.find((showing) => showing.id === boxPick) ?? null;
+
+  function openCounterFlow() {
+    const queue = buildCounterQueue();
+    setCalendarPrompt(false);
+    setLeavePrompt(null);
+    setTicketPrompt("");
+    setBoxQueue(queue);
+    setBoxIndex(0);
+    setBoxDone(queue.length === 0);
+    setBoxBridge(false);
+    setBoxPick("");
+    setBoxResults([]);
+    setSeatDraft(queue[0]?.seat ?? "");
+    setBoxOpen(true);
+  }
+
+  function advanceCounter(result: { showingId: string; title: string; when: string; seat: string; skipped: boolean; group: "going" | "interested" }) {
+    const nextResults = [...boxResults, result];
+    setBoxResults(nextResults);
+    const next = boxQueue[boxIndex + 1];
+    if (!next) {
+      setBoxDone(true);
+      setBoxBridge(false);
+      return;
+    }
+    if (boxItem && next.group !== boxItem.group) {
+      setBoxBridge(true);
+      return;
+    }
+    setBoxIndex(boxIndex + 1);
+    setBoxPick("");
+    setSeatDraft(next.seat ?? "");
+  }
+
+  function continueCounterGroup() {
+    const nextIndex = boxIndex + 1;
+    setBoxBridge(false);
+    setBoxIndex(nextIndex);
+    setBoxPick("");
+    setSeatDraft(boxQueue[nextIndex]?.seat ?? "");
+  }
+
+  useEffect(() => {
+    if (!boxOpen || boxDone || boxQueue.length > 0 || !group || !profile || movies.length === 0) return;
+    const queue = buildCounterQueue();
+    setBoxQueue(queue);
+    setBoxDone(queue.length === 0);
+    setBoxIndex(0);
+    setBoxPick("");
+    setSeatDraft(queue[0]?.seat ?? "");
+    // Rebuild only when the counter reopens without a frozen queue.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boxOpen, boxDone, boxQueue.length, group, profile, movies.length]);
 
   const movieBrowser = (
     <>
       <div className="filters labeled">
         <label className="label">
-          Browse movies
-          <select value={browseView} onChange={(e) => setBrowseView(e.target.value as "weeks" | "unique")}>
-            <option value="weeks">Month and week</option>
-            <option value="unique">Unique movies</option>
-          </select>
-        </label>
-        <label className="label">
-          Date
-          <select value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}>
-            <option value="all">All dates</option>
-            {dates.map((date) => (
-              <option key={date} value={date}>
-                {formatDay(date)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="label">
-          Movie
+          Month
           <select
-            value={movieFilter}
+            value={browseMonth}
             onChange={(e) => {
-              setMovieFilter(e.target.value);
-              setSelectedSlug(e.target.value === "all" ? "" : e.target.value);
+              const month = e.target.value;
+              const weeks = grouped.find((item) => item.monthKey === month)?.weeks ?? [];
+              const currentWeek = today ? weekStartSunday(today) : "";
+              setBrowseMonth(month);
+              setBrowseWeek(weeks.some((item) => item.weekKey === currentWeek) ? currentWeek : weeks[0]?.weekKey || currentWeek);
+              setSelectedSlug("");
+              setSelectedShowing("");
             }}
           >
-            <option value="all">All movies</option>
-            {movies.map((movie) => (
-              <option key={movie.slug} value={movie.slug}>
-                {displayTitle(movie.title)}
+            {monthChoices.map((month) => (
+              <option key={month} value={month}>
+                {formatMonth(month)}
               </option>
             ))}
           </select>
         </label>
         <label className="label">
-          Theater
-          <select value={theaterFilter} onChange={(e) => setTheaterFilter(e.target.value)}>
-            <option value="all">All theaters</option>
-            <option value="1">Theater 1 · big theater</option>
-            <option value="2">Theater 2</option>
-            <option value="3">Theater 3</option>
+          Week
+          <select
+            value={browseWeek}
+            onChange={(e) => {
+              setBrowseWeek(e.target.value);
+              setSelectedSlug("");
+              setSelectedShowing("");
+            }}
+          >
+            {weekChoices.map((week) => (
+              <option key={week.weekKey} value={week.weekKey}>
+                {formatWeek(week.weekKey)}
+              </option>
+            ))}
           </select>
         </label>
       </div>
-      <p className="hint view-hint">
-        {browseView === "unique"
-          ? `${uniqueMovies.length} movies, each listed once. Open a movie to see every showtime.`
-          : "Movies are grouped by month, then by week. A film appears in every week it plays. Open it to see every showtime."}
-      </p>
+      <button className="home-banner" type="button" onClick={() => goLogoHome()}>
+        <span className="home-banner-photo">
+          <img src={assetUrl("/home-banner.jpg")} alt="" />
+        </span>
+        <span className="home-banner-bar">
+          <span className="home-banner-copy">
+            <h2>ROT Community</h2>
+            <p>This week at River Oaks</p>
+          </span>
+        </span>
+        <span className="marquee-banner" aria-hidden="true">
+          <span className="marquee-track">
+            {[...weekMovies, ...weekMovies].map((movie, index) => (
+              <span key={`${movie.slug}-${index}`}>{displayTitle(movie.title)}</span>
+            ))}
+          </span>
+        </span>
+      </button>
       {attendanceLockedHint() ? <p className="hint">{attendanceLockedHint()}</p> : null}
 
       {selectedMovie ? (
@@ -926,16 +1582,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
               <button
                 className="ghost back-movies"
                 type="button"
-                onClick={() =>
-                  stepBack({
-                    ...currentView(),
-                    movie: "",
-                    showing: "",
-                    dialog: "",
-                  })
-                }
+                onClick={() => backFromMovie()}
               >
-                Back to movies
+                Back
               </button>
               <h3>
                 {selectedMovie.isNew ? <span className="badge">New</span> : null}
@@ -948,12 +1597,140 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
               <p>{selectedMovie.description}</p>
               <MovieScores movie={selectedMovie} pending={scoresPending} />
               <MovieTrailer movie={selectedMovie} />
-              <p className="hint">{visibleShowings.length} upcoming showtimes. Tap one to see who's going.</p>
+              <p className="hint">{visibleShowings.length} showtimes · Central Time</p>
+              {featureAccess.seen && group ? (
+                <div className="review-box stack">
+                  {iSaw(selectedMovie.slug) ? (
+                    <button className="ghost" type="button" onClick={() => void setSeen(selectedMovie.slug, false).catch((err) => setError(err.message))}>
+                      Seen · {mySeen.find((row) => row.movie_slug === selectedMovie.slug)?.seen_year ?? seenYear}
+                    </button>
+                  ) : seenPick === selectedMovie.slug ? (
+                    <div className="seat-actions">
+                      <select value={seenYear} onChange={(e) => setSeenYear(Number(e.target.value))}>
+                        {Array.from({ length: 40 }, (_, index) => chicagoYear() - index).map((year) => (
+                          <option key={year} value={year}>{year}</option>
+                        ))}
+                      </select>
+                      <button className="primary" type="button" onClick={() => void setSeen(selectedMovie.slug, true).catch((err) => setError(err.message))}>
+                        Save
+                      </button>
+                    </div>
+                  ) : extraMovie === selectedMovie.slug ? (
+                    <div className="stack">
+                      <p className="hint">You already earned credit for a movie today. Choose how this extra movie should be counted.</p>
+                      <button className="primary" type="button" onClick={() => void setSeen(selectedMovie.slug, true, "couples").catch((err) => setError(err.message))}>
+                        Couples pass
+                      </button>
+                      <button className="ghost" type="button" onClick={() => void setSeen(selectedMovie.slug, true, "full_price").catch((err) => setError(err.message))}>
+                        Bought a full-price ticket
+                      </button>
+                    </div>
+                  ) : (
+                    <button className="ghost" type="button" onClick={() => { setSeenYear(chicagoYear()); setSeenPick(selectedMovie.slug); }}>
+                      Mark seen
+                    </button>
+                  )}
+                  {(group.together ?? []).filter((row) => row.movieSlug === selectedMovie.slug).map((row) => (
+                    <div className="stack" key={row.showingId}>
+                      <p className="hint">Who did you go with?</p>
+                      {row.companions.map((person) => (
+                        <label className="label" key={person.id}>
+                          <input
+                            type="checkbox"
+                            checked={togetherPick.includes(person.id) || row.confirmed.includes(person.id)}
+                            onChange={(event) =>
+                              setTogetherPick((current) =>
+                                event.target.checked ? [...current, person.id] : current.filter((id) => id !== person.id),
+                              )
+                            }
+                          />{" "}
+                          {person.name}
+                        </label>
+                      ))}
+                      <button
+                        className="primary"
+                        type="button"
+                        onClick={() =>
+                          void api<GroupState>(`/api/groups/${group.group.shareToken}/together`, {
+                            method: "POST",
+                            body: JSON.stringify({ showingId: row.showingId, companionIds: togetherPick.length ? togetherPick : row.confirmed }),
+                          })
+                            .then((data) => {
+                              setGroup(data);
+                              setStatusNote("Saved who you went with. Credit is awarded when they confirm too.");
+                            })
+                            .catch((err) => setError(err.message))
+                        }
+                      >
+                        Confirm who I went with
+                      </button>
+                    </div>
+                  ))}
+                  <div className="seat-actions">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button key={star} className={reviewStars === star ? "primary" : "ghost"} type="button" onClick={() => setReviewStars(star)}>
+                        {star}
+                      </button>
+                    ))}
+                  </div>
+                  <input value={reviewBody} onChange={(e) => setReviewBody(e.target.value)} placeholder="Short review" maxLength={160} />
+                  <button
+                    className="primary"
+                    type="button"
+                    onClick={() =>
+                      void api(`/api/groups/${group.group.shareToken}/reviews`, {
+                        method: "POST",
+                        body: JSON.stringify({ movieSlug: selectedMovie.slug, stars: reviewStars, body: reviewBody }),
+                      })
+                        .then(() => api<{ reviews: Review[] }>(`/api/groups/${group.group.shareToken}/reviews?movie=${encodeURIComponent(selectedMovie.slug)}`))
+                        .then((data) => setReviews(data.reviews))
+                        .catch((err) => setError(err.message))
+                    }
+                  >
+                    Save review
+                  </button>
+                  {reviews.map((review) => (
+                    <p className="hint" key={review.profile_id}>
+                      {(() => {
+                        const member = group?.members.find((item) => item.id === review.profile_id);
+                        return member ? <MemberFace member={member} size={18} /> : review.display_name;
+                      })()} · {review.stars}/5{review.body ? ` · ${review.body}` : ""}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
               {statusNote ? (
                 <p className="status-note" role="status">
                   {statusNote}
                 </p>
               ) : null}
+              {group && featureAccess.attendance ? (
+                <div className="plan-actions">
+                  <button
+                    className={myMovieInterests.some((movie) => movie.slug === selectedMovie.slug) || interestedPlans.some((row) => row.movie.slug === selectedMovie.slug) ? "primary" : "ghost"}
+                    type="button"
+                    onClick={() => {
+                      const movieLevel = myMovieInterests.some((movie) => movie.slug === selectedMovie.slug);
+                      const showingLevel = interestedPlans.some((row) => row.movie.slug === selectedMovie.slug);
+                      if (movieLevel) void setMovieInterest(selectedMovie.slug, false).catch((err) => setError(err.message));
+                      else if (!showingLevel) void setMovieInterest(selectedMovie.slug, true).catch((err) => setError(err.message));
+                    }}
+                  >
+                    {myMovieInterests.some((movie) => movie.slug === selectedMovie.slug) || interestedPlans.some((row) => row.movie.slug === selectedMovie.slug)
+                      ? "Interested"
+                      : "Interested in this movie"}
+                  </button>
+                </div>
+              ) : null}
+              {selectedMovie.letterboxd_url ? (
+                <p className="hint">
+                  <a href={selectedMovie.letterboxd_url} target="_blank" rel="noreferrer">
+                    Open this film on Letterboxd
+                  </a>
+                </p>
+              ) : (
+                <p className="hint">No Letterboxd page for this one yet.</p>
+              )}
               <div className="showtime-weeks">
                 {showingWeeks.map(([weekKey, weekShowings]) => (
                   <section className="showtime-week" key={weekKey}>
@@ -965,7 +1742,12 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           type="button"
                           className={`showtime-chip ${activeShowing?.id === showing.id ? "on" : ""}`}
                           aria-pressed={activeShowing?.id === showing.id}
-                          onClick={() => setSelectedShowing(showing.id === selectedShowing ? "" : showing.id)}
+                          onClick={() => {
+                            setCalendarPrompt(false);
+                            setLeavePrompt(null);
+                            setTicketPrompt("");
+                            setSelectedShowing(showing.id === selectedShowing ? "" : showing.id);
+                          }}
                         >
                           <strong>{formatDay(showing.show_date)} · {showing.time_label}</strong>
                           <span>
@@ -974,7 +1756,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                             {showing.sold_out ? " · sold out" : ""}
                           </span>
                           {group && featureAccess.attendance ? (
-                            <AttendeeFaces rows={peopleFor(showing.id)} members={group.members} limit={3} />
+                            <AttendeeFaces rows={peopleFor(showing.id)} members={group.members} stats={group.stats} limit={3} />
                           ) : null}
                         </button>
                       ))}
@@ -986,7 +1768,12 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
           </div>
           {activeShowing ? (
             <div className="showtime-panel" ref={panelRef}>
-              <p className="eyebrow">Selected showtime</p>
+              <div className="panel-top">
+                <p className="eyebrow">Selected showtime</p>
+                <button className="ghost" type="button" onClick={() => replaceView({ ...currentView(), showing: "", dialog: "" })}>
+                  Close
+                </button>
+              </div>
               <div className="showing-head">
                 <strong>
                   {formatDay(activeShowing.show_date)} · {activeShowing.time_label}
@@ -1002,75 +1789,12 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                       {peopleFor(activeShowing.id).length === 0 ? (
                         "No one's marked this showing yet."
                       ) : (
-                        <AttendeeFaces rows={peopleFor(activeShowing.id)} members={group.members} limit={12} />
+                        <AttendeeFaces rows={peopleFor(activeShowing.id)} members={group.members} stats={group.stats} limit={12} onOpen={openMember} />
                       )}
                     </div>
                   ) : (
                     <p className="hint">{attendanceLockedHint()}</p>
                   )}
-                  {profile && featureAccess.attendance && peopleFor(activeShowing.id).some((row) => row.profile_id === profile.id && row.status === "going") ? (
-                    <div className="seat-edit">
-                      <label className="label">
-                        Your seat, optional
-                        <input
-                          value={seatDraft}
-                          onChange={(e) => setSeatDraft(e.target.value)}
-                          placeholder="H12"
-                          maxLength={6}
-                          autoCapitalize="characters"
-                        />
-                      </label>
-                      <div className="seat-actions">
-                        <button className="primary" type="button" onClick={() => void setSeat(activeShowing.id, seatDraft).catch((err) => setError(err.message))}>
-                          Save seat
-                        </button>
-                        {peopleFor(activeShowing.id).some((row) => row.profile_id === profile.id && row.seat) ? (
-                          <button className="ghost" type="button" onClick={() => void setSeat(activeShowing.id, "").catch((err) => setError(err.message))}>
-                            Remove seat
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
-                  {group && featureAccess.seen ? (
-                    <p className="hint">
-                      {seenBy(selectedMovie.slug).length
-                        ? `Seen by ${seenBy(selectedMovie.slug).map((row) => row.display_name).join(", ")}`
-                        : "Nobody's marked this one seen yet."}
-                    </p>
-                  ) : null}
-                  <div className="action-row">
-                    {activeShowing.ticket_url ? (
-                      <a
-                        className="ticket-check"
-                        href={activeShowing.ticket_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => playFx("tickets", selectedMovie)}
-                      >
-                        Check seats and tickets for this showing
-                      </a>
-                    ) : (
-                      <span className="hint">Ticket link coming soon</span>
-                    )}
-                    {calendarLinks ? (
-                      <details className="calendar-menu">
-                        <summary>📅 Add to calendar</summary>
-                        <a href={calendarLinks.google} target="_blank" rel="noreferrer" onClick={() => playFx("calendar", selectedMovie)}>
-                          Google Calendar
-                        </a>
-                        <a href={calendarLinks.outlook} target="_blank" rel="noreferrer" onClick={() => playFx("calendar", selectedMovie)}>
-                          Outlook
-                        </a>
-                        <a href={calendarLinks.outlookOffice} target="_blank" rel="noreferrer" onClick={() => playFx("calendar", selectedMovie)}>
-                          Outlook 365
-                        </a>
-                        <a href={calendarLinks.ics} onClick={() => playFx("calendar", selectedMovie)}>
-                          Apple Calendar .ics
-                        </a>
-                      </details>
-                    ) : null}
-                  </div>
                   {group ? (
                     <div className="plan-actions">
                       {featureAccess.attendance ? (
@@ -1080,7 +1804,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                             type="button"
                             onClick={() => void setAttendance(activeShowing.id, "going").catch((err) => setError(err.message))}
                           >
-                            Going
+                            {peopleFor(activeShowing.id).some((row) => row.profile_id === profile?.id && row.status === "going") ? "Going" : "Join the showing"}
                           </button>
                           <button
                             className={peopleFor(activeShowing.id).some((row) => row.profile_id === profile?.id && row.status === "interested") ? "primary" : "ghost"}
@@ -1096,46 +1820,84 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           ) : null}
                         </>
                       ) : null}
-                      {featureAccess.seen ? (
-                        <button className="ghost" type="button" onClick={() => void setSeen(selectedMovie.slug, !iSaw(selectedMovie.slug)).catch((err) => setError(err.message))}>
-                          {iSaw(selectedMovie.slug) ? "Seen" : "Mark seen"}
-                        </button>
-                      ) : null}
-                      {featureAccess.googleCalendar && connections?.googleConnected && connections.calendarId ? (
-                        <button className="ghost" type="button" onClick={() => void addGoogleEvent()}>
-                          Add to my Google Calendar
-                        </button>
-                      ) : null}
                     </div>
                   ) : (
                     <p className="hint">Add your name to mark going or interested. Tickets and calendar links stay open.</p>
                   )}
-                  {selectedMovie.letterboxd_url ? (
-                    <p className="hint">
-                      <a href={selectedMovie.letterboxd_url} target="_blank" rel="noreferrer">
-                        Open this film on Letterboxd
-                      </a>
-                    </p>
-                  ) : (
-                    <p className="hint">No Letterboxd page for this one yet.</p>
-                  )}
-                  {profile?.cinema_savant === false && !isOwner ? (
-                    <>
-                      <TicketRequestCard movies={[selectedMovie]} movieSlug={selectedMovie.slug} showingId={activeShowing.id} />
-                      <TicketInbox isOwner={false} />
-                    </>
+                  {profile && featureAccess.attendance && ticketPrompt === activeShowing.id ? (
+                    <div className="seat-edit ticket-step">
+                      <strong>Add ticket</strong>
+                      <label className="label">
+                        Seat
+                        <input
+                          value={seatDraft}
+                          onChange={(e) => setSeatDraft(e.target.value)}
+                          placeholder="H12"
+                          maxLength={6}
+                          autoCapitalize="characters"
+                        />
+                      </label>
+                      <div className="seat-actions">
+                        <button
+                          className="primary"
+                          type="button"
+                          onClick={() =>
+                            void saveTicket(activeShowing.id, true, seatDraft)
+                              .then(() => setCalendarPrompt(true))
+                              .catch((err) => setError(err.message))
+                          }
+                        >
+                          Save
+                        </button>
+                        <button className="ghost" type="button" onClick={() => finishTicketStep(true)}>
+                          Skip
+                        </button>
+                      </div>
+                    </div>
                   ) : null}
-                  {isOwner ? <TicketInbox isOwner /> : null}
+                  <div className="action-row">
+                    {activeShowing.ticket_url ? (
+                      <a
+                        className="ticket-check"
+                        href={activeShowing.ticket_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => playFx("tickets", selectedMovie)}
+                      >
+                        Check seats and tickets
+                      </a>
+                    ) : (
+                      <span className="hint">Ticket link coming soon</span>
+                    )}
+                    {calendarLinks ? (
+                      <details className="calendar-menu">
+                        <summary>Add to calendar</summary>
+                        <a href={calendarLinks.google} target="_blank" rel="noreferrer" onClick={() => playFx("calendar", selectedMovie)}>
+                          Google Calendar
+                        </a>
+                        <a href={calendarLinks.outlook} target="_blank" rel="noreferrer" onClick={() => playFx("calendar", selectedMovie)}>
+                          Outlook
+                        </a>
+                        <a href={calendarLinks.outlookOffice} target="_blank" rel="noreferrer" onClick={() => playFx("calendar", selectedMovie)}>
+                          Outlook 365
+                        </a>
+                        <a href={calendarLinks.ics} data-skip-leave="1" onClick={() => playFx("calendar", selectedMovie)}>
+                          Apple Calendar
+                        </a>
+                      </details>
+                    ) : null}
+                  </div>
             </div>
           ) : null}
         </div>
-      ) : browseView === "unique" ? (
-        <div className="movie-grid">
-          {uniqueMovies.map((movie) => (
+      ) : (
+        <div className="movie-grid poster-grid">
+          {weekMovies.length === 0 ? <p className="hint">No movies this week.</p> : null}
+          {weekMovies.map((movie) => (
             <button
-              key={movie.slug}
+              key={`${browseWeek}-${movie.slug}`}
               type="button"
-              className="poster-card"
+              className="poster-card poster-tile"
               onClick={() => {
                 setTab("movies");
                 setSelectedSlug(movie.slug);
@@ -1148,127 +1910,24 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
               ) : (
                 <div className="poster-fallback">{displayTitle(movie.title)}</div>
               )}
-              <div className="meta">
-                {movie.isNew ? <span className="badge">New</span> : null}
-                {movie.showings.some((showing) => showing.auditorium === "1") ? (
-                  <span className="badge red">Theater 1</span>
-                ) : null}
-                <h3>
-                  <span aria-hidden="true">{themeEmoji(movieTheme(movie))} </span>
-                  {displayTitle(movie.title)}
-                </h3>
-                <MovieScores movie={movie} compact />
-                <div className="muted">
-                  {movie.rating} · {movie.runtime} min · {movie.showings.length} showtimes
-                  {group && seenBy(movie.slug).length ? " · Seen" : ""}
-                </div>
-                {group && featureAccess.attendance ? <AttendeeFaces rows={moviePeople(movie)} members={group.members} limit={3} /> : null}
-              </div>
+              <span className="poster-name">{displayTitle(movie.title)}</span>
             </button>
           ))}
         </div>
-      ) : (
-        grouped.map(({ monthKey, weeks }) => {
-          const monthOpen = openMonths[monthKey] ?? monthKey === (today.slice(0, 7) || months[0]);
-          return (
-            <section className="month-block" key={monthKey}>
-              <button
-                className="month-toggle"
-                aria-expanded={monthOpen}
-                onClick={() => setOpenMonths((state) => ({ ...state, [monthKey]: !monthOpen }))}
-              >
-                <span>{formatMonth(monthKey)}</span>
-                <span className="chevron">{monthOpen ? "Hide" : "Show"}</span>
-              </button>
-              {monthOpen ? (
-                <div className="month-body">
-                  {weeks.map(({ weekKey, movies: weekMovies }) => {
-                    const weekOpen = openWeeks[`${monthKey}-${weekKey}`] ?? weekKey === weekStartSunday(today || weekKey);
-                    return (
-                      <section className="week-block" key={`${monthKey}-${weekKey}`}>
-                        <button
-                          className="week-toggle"
-                          aria-expanded={weekOpen}
-                          onClick={() =>
-                            setOpenWeeks((state) => ({
-                              ...state,
-                              [`${monthKey}-${weekKey}`]: !weekOpen,
-                            }))
-                          }
-                        >
-                          <span>{formatWeek(weekKey)}</span>
-                          <span className="chevron">{weekMovies.length} movies</span>
-                        </button>
-                        {weekOpen ? (
-                          <div className="week-body">
-                            <div className="movie-grid">
-                              {weekMovies.map((movie) => (
-                                <button
-                                  key={`${weekKey}-${movie.slug}`}
-                                  type="button"
-                                  className="poster-card"
-                                  onClick={() => {
-                                    setTab("movies");
-                                    setSelectedSlug(movie.slug);
-                                    setSelectedShowing("");
-                                    setStatusNote("");
-                                  }}
-                                >
-                                  {movie.poster_url ? (
-                                    <img src={movie.poster_url} alt="" />
-                                  ) : (
-                                    <div className="poster-fallback">{displayTitle(movie.title)}</div>
-                                  )}
-                                  <div className="meta">
-                                    {movie.isNew ? <span className="badge">New</span> : null}
-                                    {movie.showings.some(
-                                      (showing) =>
-                                        showing.auditorium === "1" &&
-                                        showing.show_date.slice(0, 7) === monthKey &&
-                                        weekStartSunday(showing.show_date) === weekKey,
-                                    ) ? (
-                                      <span className="badge red">Theater 1</span>
-                                    ) : null}
-                                    <h3>
-                                      <span aria-hidden="true">{themeEmoji(movieTheme(movie))} </span>
-                                      {displayTitle(movie.title)}
-                                    </h3>
-                                    <MovieScores movie={movie} compact />
-                                    <div className="muted">
-                                      {movie.rating} · {movie.runtime} min · {movie.showings.length} showtimes
-                                      {group && seenBy(movie.slug).length ? " · Seen" : ""}
-                                    </div>
-                                    {group && featureAccess.attendance ? (
-                                      <AttendeeFaces rows={moviePeople(movie)} members={group.members} limit={3} />
-                                    ) : null}
-                                  </div>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        ) : null}
-                      </section>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </section>
-          );
-        })
       )}
     </>
   );
 
   const passwordCard = (
     <div className="share-card stack">
-      <strong>Extra features stay free</strong>
+      <strong>ROT Community is free</strong>
       <p className="hint">
-        Movies, tickets, calendar links, and asking a member for a ticket need no password. Set a password only if you want chat, who's going, seen-it, recommendations, and Google Calendar. No payment.
+        Everything here is free. Creating a login is optional and only saves and accesses your profile. Movies, showtimes, and calendar links stay open without a login.
       </p>
       {profile && !profile.has_password ? (
         <>
           <label className="label">
-            Password
+            Optional login
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
           </label>
           <button
@@ -1287,16 +1946,16 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                 .catch((err) => setError(err.message))
             }
           >
-            Set password
+            Create optional login
           </button>
         </>
       ) : null}
       {!profile?.has_password ? (
         <>
-          <p className="hint">Already set a password? Sign in with your first name, nickname, and password.</p>
+          <p className="hint">Already created a login? Sign in with your first name, nickname, and login.</p>
           <input value={signFirst} onChange={(e) => setSignFirst(e.target.value)} placeholder="First name" />
           <input value={signNick} onChange={(e) => setSignNick(e.target.value)} placeholder="Nickname, optional" />
-          <input type="password" value={signPassword} onChange={(e) => setSignPassword(e.target.value)} placeholder="Password" />
+          <input type="password" value={signPassword} onChange={(e) => setSignPassword(e.target.value)} placeholder="Login" />
           <button
             className="ghost"
             type="button"
@@ -1316,11 +1975,11 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                 .catch((err) => setError(err.message))
             }
           >
-            Sign in with password
+            Sign in
           </button>
         </>
       ) : (
-        <p className="hint">Password extras are on for this profile.</p>
+        <p className="hint">This profile has an optional login for saving and access.</p>
       )}
     </div>
   );
@@ -1328,16 +1987,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const joinForm = (
     <div className="welcome stack">
       <p className="eyebrow">{APP_NAME}</p>
-      <h2>{shareToken ? `Come join ${inviteName}` : "Pick a name and come on in"}</h2>
-      <p className="hint">{APP_ABOUT}</p>
-      <p className="hint">Just a first name. Nickname is optional. No password, no fuss. You can browse movies first and join when you want to mark a showing.</p>
+      <h2>{shareToken ? inviteName : "Join"}</h2>
       <label className="label">
         First name
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name" maxLength={40} />
-      </label>
-      <label className="label">
-        Nickname, optional
-        <input value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Your nickname" maxLength={40} />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="First name" maxLength={40} />
       </label>
       {name.trim() ? <p className="hint">Shown as {formatMemberName(name, nickname)}</p> : null}
       <label className="label">
@@ -1356,51 +2009,45 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         </select>
       </label>
       <div>
-        <div className="label">Are you a Cinema Savant user? (required)</div>
-        <div className="swatches">
-          <button type="button" className={`swatch wide ${cinemaSavant === "yes" ? "on" : ""}`} onClick={() => setCinemaSavant("yes")}>
-            Yes
-          </button>
-          <button type="button" className={`swatch wide ${cinemaSavant === "no" ? "on" : ""}`} onClick={() => setCinemaSavant("no")}>
-            No
-          </button>
-        </div>
-        {cinemaSavant === "no" ? (
-          <p className="hint">After you save your profile, open a movie to ask a member for a ticket. That stays private.</p>
-        ) : null}
+        <div className="label">Cinema Savant members join with this link</div>
+        <button type="button" className={`swatch wide ${cinemaSavant === "yes" ? "on" : ""}`} onClick={() => setCinemaSavant("yes")}>
+          I confirm I am a Cinema Savant member
+        </button>
+        <p className="hint">Everyone who joins through the normal share link is a Cinema Savant member. Confirm to continue. ROT Community is free.</p>
       </div>
-      <div>
-        <div className="label">Avatar, optional</div>
-        <div className="swatches">
-          <button type="button" className={`swatch ${emoji === "" ? "on" : ""}`} onClick={() => setEmoji("")}>
-            Aa
-          </button>
-          {AVATAR_EMOJI.map((item) => (
-            <button key={item} type="button" className={`swatch ${emoji === item ? "on" : ""}`} onClick={() => setEmoji(item)}>
-              {item}
-            </button>
-          ))}
-        </div>
-        <div className="swatches">
-          {AVATAR_COLORS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={`color-dot ${color === item ? "on" : ""}`}
-              style={{ background: item }}
-              onClick={() => setColor(item)}
-              aria-label="Avatar color"
-            />
-          ))}
-        </div>
-      </div>
+      <AvatarPicker
+        preview={{ display_name: name || "You", first_name: name, avatar_emoji: emoji || null, avatar_color: color, avatar_photo: photoPreview || null }}
+        emoji={emoji}
+        color={color}
+        tag={nickname}
+        tagStyle={tagStyle}
+        photo={photoPreview}
+        customLocked={(group?.shop?.credits ?? 0) < 50}
+        seenCount={group?.shop?.credits ?? 0}
+        owned={group?.shop?.owned ?? []}
+        seenMovies={group?.shop?.movies ?? []}
+        movieUnlocks={movieUnlocks}
+        points={group?.stats?.[profile?.id ?? ""]?.points ?? 0}
+        onEmoji={setEmoji}
+        onColor={setColor}
+        onTag={setNickname}
+        onTagStyle={setTagStyle}
+        onPhoto={(file) => {
+          setPhotoFile(file);
+          if (!file) {
+            setPhotoPreview("");
+            return;
+          }
+          void compressPhoto(file).then((blob) => setPhotoPreview(URL.createObjectURL(blob))).catch((err) => setError(err.message));
+        }}
+      />
       <button
         className="primary"
-        disabled={!profile && cinemaSavant === ""}
+        disabled={!profile && cinemaSavant !== "yes"}
         onClick={() =>
           void (async () => {
             try {
-              if (!profile && cinemaSavant === "") throw new Error("Answer whether you are a Cinema Savant user");
+              if (!profile && cinemaSavant !== "yes") throw new Error("Confirm that you are a Cinema Savant member");
               if (!profile && !name.trim()) throw new Error("Enter a first name");
               if (profile) await joinGroup();
               else await createProfile();
@@ -1417,7 +2064,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         <button
           className="ghost"
           type="button"
-          onClick={() => stepBack({ ...currentView(), dialog: "" })}
+          onClick={() => replaceView({ ...currentView(), dialog: "" })}
         >
           Keep browsing
         </button>
@@ -1463,7 +2110,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
 
       {ready && mustJoinShare ? <div className="welcome-wrap">{joinForm}</div> : null}
 
-      {ready && !mustJoinShare ? (
+      {ready && !mustJoinShare && !(showWelcome && !profile) ? (
         <div className="dash" id="main">
           <nav className="dash-tabs" aria-label="Main">
             {(
@@ -1479,15 +2126,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                 type="button"
                 className={tab === id ? "on" : ""}
                 aria-current={tab === id ? "page" : undefined}
-                onClick={() => {
-                  setTab(id);
-                  setSelectedSlug("");
-                  setSelectedShowing("");
-                  setProfileId("");
-                  if (id === "community" && tab !== "community") setCommunityFocus("going");
-                }}
+                onClick={() => openTab(id)}
               >
                 {label}
+                {id === "community" ? <UnreadBadge count={unread.total} /> : null}
               </button>
             ))}
           </nav>
@@ -1496,20 +2138,6 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
 
           {tab === "movies" ? (
             <div className="browse-shell">
-              <header className="home-banner">
-                <div className="home-banner-photo">
-                  <img src={assetUrl("/rot-community-cover.jpg")} alt="ROT Community, red theater seats facing a glowing screen" />
-                </div>
-                <div className="home-banner-bar">
-                  <div className="home-banner-copy">
-                    <h2>What's playing</h2>
-                    <p>{APP_SUBTITLE}</p>
-                  </div>
-                  <button className="primary" type="button" onClick={() => (profile ? setTab("profile") : setShowJoin(true))}>
-                    {profile ? `Hi, ${profile.display_name}` : "Add your name"}
-                  </button>
-                </div>
-              </header>
               {movieBrowser}
             </div>
           ) : null}
@@ -1522,6 +2150,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     ["going", "Who's going"],
                     ["chat", "Chat"],
                     ["members", "Members"],
+                    ["picks", "Picks"],
+                    ["ranks", "Ranks"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -1531,127 +2161,33 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     className={communityFocus === id ? "on" : ""}
                     aria-selected={communityFocus === id}
                     onClick={() => {
+                      closeOverlays();
                       setCommunityFocus(id);
                       setProfileId("");
                     }}
                   >
                     {label}
+                    {id === "chat" ? <UnreadBadge count={unread.total} /> : null}
                   </button>
                 ))}
               </div>
               {!profile || !group ? (
                 <div className="share-card stack">
-                  <h3>{communityFocus === "going" ? "Who's going" : communityFocus === "members" ? "Members" : "Chat"}</h3>
-                  <p className="hint">Join with a first name, then set a password on Profile, to see who is going, chat, and member plans.</p>
+                  <h3>{communityFocus === "going" ? "Who's going" : communityFocus === "members" ? "Members" : communityFocus === "picks" ? "Picks" : communityFocus === "ranks" ? "Ranks" : "Chat"}</h3>
+                  <p className="hint">Join to see this.</p>
                   <button className="primary" type="button" onClick={() => setShowJoin(true)}>
                     Join with a first name
                   </button>
                 </div>
-              ) : communityFocus === "going" ? (
-                <div className="stack">
-                  {!featureAccess.attendance ? (
-                    passwordCard
-                  ) : upcomingGoing().length === 0 ? (
-                    <p className="hint">Nobody has marked an upcoming showing yet. Open a movie and mark a showtime as going.</p>
-                  ) : (
-                    upcomingGoing().map(({ movie, showing, people }) => {
-                      const mine = people.find((row) => row.profile_id === profile.id);
-                      return (
-                        <article className="going-card" key={showing.id}>
-                          <button
-                            className="going-open"
-                            type="button"
-                            onClick={() => {
-                              setTab("movies");
-                              setSelectedSlug(movie.slug);
-                              setSelectedShowing(showing.id);
-                            }}
-                          >
-                            <strong>{displayTitle(movie.title)}</strong>
-                            <span className="muted">
-                              {formatDay(showing.show_date)} · {showing.time_label} · Theater {showing.auditorium ?? "TBA"}
-                              {showing.sold_out ? " · sold out" : ""}
-                            </span>
-                          </button>
-                          <AttendeeFaces rows={people} members={group.members} limit={8} />
-                          {mine?.status === "going" ? (
-                            <p className="hint">You're going{mine.seat ? ` · seat ${mine.seat}` : ""}.</p>
-                          ) : (
-                            <button className="primary" type="button" onClick={() => void setAttendance(showing.id, "going").catch((err) => setError(err.message))}>
-                              Join this showing
-                            </button>
-                          )}
-                        </article>
-                      );
-                    })
-                  )}
-                </div>
-              ) : communityFocus === "chat" ? (
-                <div className="share-card stack">
-                  <div className="chat-people" role="list">
-                    <button
-                      className={chatMode === "group" ? "on" : ""}
-                      type="button"
-                      onClick={() => {
-                        setChatMode("group");
-                        setDmWith("");
-                      }}
-                    >
-                      Group chat
-                    </button>
-                    {group.members
-                      .filter((member) => member.id !== profile.id)
-                      .map((member) => (
-                        <button
-                          key={member.id}
-                          className={chatMode === "dm" && dmWith === member.id ? "on" : ""}
-                          type="button"
-                          onClick={() => {
-                            setChatMode("dm");
-                            setDmWith(member.id);
-                          }}
-                        >
-                          <Avatar profile={member} size={22} />
-                          {member.display_name}
-                        </button>
-                      ))}
-                  </div>
-                  {!featureAccess.messages ? (
-                    passwordCard
-                  ) : (
-                    <>
-                      {chatError ? <p className="error">{chatError}</p> : null}
-                      <div className="messages">
-                        {messages.map((message) => (
-                          <div className="message" key={message.id}>
-                            <div>
-                              <Avatar profile={message} />
-                              <strong>{message.display_name}</strong>
-                            </div>
-                            <MessageBody body={message.body} />
-                          </div>
-                        ))}
-                      </div>
-                      {chatMode === "group" || dmWith ? (
-                        <div className="composer">
-                          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message" />
-                          <button className="primary" onClick={() => void sendMessage()}>
-                            Send
-                          </button>
-                        </div>
-                      ) : null}
-                    </>
-                  )}
-                </div>
               ) : viewedMember ? (
                 <div className="profile-card">
                   <button className="ghost" type="button" onClick={() => stepBack({ ...currentView(), member: "" })}>
-                    Back to members
+                    Back
                   </button>
+                  <RankCard member={viewedMember} stats={group.stats?.[viewedMember.id]} look={group.looks?.[viewedMember.id]} />
                   <div className="profile-hero">
-                    <Avatar profile={viewedMember} size={56} />
                     <div>
-                      <h3>{viewedMember.display_name}</h3>
+                      <h3>{actualName(viewedMember)}</h3>
                       {viewedMember.favorite_genre ? <p className="hint">Favorite genre · {viewedMember.favorite_genre}</p> : null}
                       {viewedMember.bio ? <p className="hint">{viewedMember.bio}</p> : null}
                       {viewedMember.letterboxd_username ? (
@@ -1674,7 +2210,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         setDmWith(viewedMember.id);
                       }}
                     >
-                      Message {viewedMember.display_name}
+                      Message {actualName(viewedMember)}
                     </button>
                   ) : null}
                   <p className="hint">
@@ -1691,10 +2227,214 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                       <strong>{displayTitle(row.movie.title)}</strong>
                       <div className="muted">
                         {formatDay(row.showing.show_date)} · {row.showing.time_label} · {row.status === "going" ? "Going" : "Interested"}
+                        {row.status === "going" && row.has_ticket ? " · Ticket" : ""}
                         {row.status === "going" && row.seat ? ` · seat ${row.seat}` : ""}
                       </div>
                     </div>
                   ))}
+                </div>
+              ) : communityFocus === "going" ? (
+                <div className="stack">
+                  {!featureAccess.attendance ? (
+                    passwordCard
+                  ) : upcomingGoing().length === 0 ? (
+                    <p className="hint">Nobody has marked an upcoming showing yet. Open a movie and mark a showtime as going.</p>
+                  ) : (
+                    upcomingGoing().map(({ movie, showing, people }) => {
+                      const mine = people.find((row) => row.profile_id === profile.id);
+                      return (
+                        <article className="going-card" key={showing.id}>
+                          <button
+                            className="going-open"
+                            type="button"
+                            onClick={() => {
+                              setCalendarPrompt(false);
+                              setLeavePrompt(null);
+                              setProfileId("");
+                              setTab("movies");
+                              setSelectedSlug(movie.slug);
+                              setSelectedShowing(showing.id);
+                            }}
+                          >
+                            <strong>{displayTitle(movie.title)}</strong>
+                            <span className="muted">
+                              {formatDay(showing.show_date)} · {showing.time_label} · Theater {showing.auditorium ?? "TBA"}
+                              {showing.sold_out ? " · sold out" : ""}
+                            </span>
+                          </button>
+                          <AttendeeFaces rows={people} members={group.members} stats={group.stats} limit={8} onOpen={openMember} />
+                          {mine?.status === "going" ? (
+                            <p className="hint">You're going{mine.has_ticket ? " · Ticket" : ""}{mine.seat ? ` · seat ${mine.seat}` : ""}.</p>
+                          ) : (
+                            <button className="primary" type="button" onClick={() => void setAttendance(showing.id, "going").catch((err) => setError(err.message))}>
+                              Join the showing
+                            </button>
+                          )}
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              ) : communityFocus === "chat" ? (
+                <div className="share-card stack">
+                  <div className="chat-people" role="list">
+                    <button
+                      className={chatMode === "group" ? "on" : ""}
+                      type="button"
+                      onClick={() => {
+                        setChatMode("group");
+                        setDmWith("");
+                      }}
+                    >
+                      {group.group.isDefault ? "ROT Community Main Chat" : group.group.name}
+                      <UnreadBadge count={unread.group} />
+                    </button>
+                    {group.members
+                      .filter((member) => member.id !== profile.id)
+                      .map((member) => (
+                        <button
+                          key={member.id}
+                          className={chatMode === "dm" && dmWith === member.id ? "on" : ""}
+                          type="button"
+                          onClick={() => {
+                            setChatMode("dm");
+                            setDmWith(member.id);
+                          }}
+                        >
+                          <MemberFace member={member} size={22} />
+                          <UnreadBadge count={unread.dms[member.id] ?? 0} />
+                        </button>
+                      ))}
+                  </div>
+                  {!featureAccess.messages ? (
+                    passwordCard
+                  ) : (
+                    <>
+                      <h3 className="chat-heading">
+                        {chatMode === "dm"
+                          ? actualName(group.members.find((member) => member.id === dmWith) ?? { display_name: "Direct message" })
+                          : group.group.isDefault
+                            ? "ROT Community Main Chat"
+                            : group.group.name}
+                      </h3>
+                      {chatError ? <p className="error">{chatError}</p> : null}
+                      <div className="messages">
+                        {messages.map((message) => (
+                          <div className="message" key={message.id}>
+                            <button className="message-who" type="button" onClick={() => openMember(message.sender_id)}>
+                              <MemberFace member={message} frame={group.looks?.[message.sender_id]?.frame} background={group.looks?.[message.sender_id]?.background} />
+                              <RankEmblem emblem={prestigeFor(group.stats?.[message.sender_id]?.seen ?? 0).emblem} size={16} />
+                            </button>
+                            <MessageBody body={message.body} />
+                            <time className="message-time" dateTime={message.created_at}>{formatChicagoStamp(message.created_at)}</time>
+                          </div>
+                        ))}
+                      </div>
+                      {chatMode === "group" || dmWith ? (
+                        <div className="composer">
+                          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message" />
+                          <button className="primary" onClick={() => void sendMessage()}>
+                            Send
+                          </button>
+                        </div>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              ) : communityFocus === "picks" ? (
+                <div className="share-card picks-shelf">
+                  {!featureAccess.recommendations ? (
+                    <p className="hint">Password needed.</p>
+                  ) : (
+                    <>
+                      <section className="picks-section">
+                        <h3>Recommendations</h3>
+                        <div className="picks-row">
+                          {(group.recommendations ?? []).map((pick) => (
+                            <div className="pick-card" key={pick.id}>
+                              <strong>{displayTitle(pick.title)}</strong>
+                              {(() => {
+                                const member = group.members.find((item) => item.id === pick.profile_id);
+                                return member ? (
+                                  <button className="message-who" type="button" onClick={() => openMember(member.id)}>
+                                    <MemberFace member={member} size={18} />
+                                  </button>
+                                ) : (
+                                  <span className="muted">{pick.display_name}</span>
+                                );
+                              })()}
+                              <span className="muted">{pick.vote_count ?? 0} votes</span>
+                              <button className="ghost" type="button" onClick={() => void voteRecommendation(pick.id).catch((err) => setError(err.message))}>
+                                {pick.voted ? "Remove vote" : "Vote"}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                        <select
+                          value={pickSlug}
+                          onChange={(e) => {
+                            setPickSlug(e.target.value);
+                            const movie = movies.find((item) => item.slug === e.target.value);
+                            setPickTitle(movie ? displayTitle(movie.title) : "");
+                          }}
+                        >
+                          <option value="">Choose a film to recommend</option>
+                          {movies
+                            .filter((movie) => !blockedRecommendation(movie.title))
+                            .map((movie) => (
+                              <option key={movie.slug} value={movie.slug}>
+                                {displayTitle(movie.title)}
+                              </option>
+                            ))}
+                        </select>
+                        <button className="primary" type="button" onClick={() => void addRecommendation().catch((err) => setError(err.message))}>
+                          Recommend
+                        </button>
+                      </section>
+                      <section className="award-list">
+                        <h3>Monthly awards</h3>
+                        <p className="hint">Most votes at month end becomes Film of the Month.</p>
+                        {(group.awards ?? []).length ? (
+                          (group.awards ?? []).map((award) => (
+                            <p className="hint" key={award.month}>
+                              {formatMonth(award.month)} · Film of the Month · {displayTitle(award.title)} · {award.recommender_name}
+                            </p>
+                          ))
+                        ) : (
+                          <p className="hint">No awards yet.</p>
+                        )}
+                      </section>
+                    </>
+                  )}
+                </div>
+              ) : communityFocus === "ranks" ? (
+                <div className="stack">
+                  <div className="seat-actions">
+                    <button className={rankMode === "seen" ? "primary" : "ghost"} type="button" onClick={() => setRankMode("seen")}>Movies seen</button>
+                    <button className={rankMode === "awards" ? "primary" : "ghost"} type="button" onClick={() => setRankMode("awards")}>Awards</button>
+                  </div>
+                  {rankMode === "seen" ? (
+                    <select value={rankYear} onChange={(e) => setRankYear(e.target.value)}>
+                      <option value="all">All time</option>
+                      {[...new Set((group.watched ?? []).map((row) => row.seen_year).filter(Boolean))].sort((a, b) => Number(b) - Number(a)).map((year) => (
+                        <option key={String(year)} value={String(year)}>{year}</option>
+                      ))}
+                    </select>
+                  ) : null}
+                  {[...group.members]
+                    .map((member) => {
+                      const seen = (group.watched ?? []).filter((row) => row.profile_id === member.id && (rankYear === "all" || String(row.seen_year) === rankYear)).length;
+                      const awards = (group.awards ?? []).filter((award) => award.recommender_id === member.id).length;
+                      return { member, count: rankMode === "seen" ? seen : awards };
+                    })
+                    .sort((a, b) => b.count - a.count || a.member.display_name.localeCompare(b.member.display_name))
+                    .map((row, index) => (
+                      <button key={row.member.id} className="plan-row" type="button" onClick={() => openMember(row.member.id)}>
+                        <span>{index + 1}</span>
+                        <MemberFace member={row.member} size={28} frame={group.looks?.[row.member.id]?.frame} background={group.looks?.[row.member.id]?.background} rankEmblem={prestigeFor(group.stats?.[row.member.id]?.seen ?? 0).emblem} rankLabel={prestigeFor(group.stats?.[row.member.id]?.seen ?? 0).label} />
+                        <span className="muted">{row.count}</span>
+                      </button>
+                    ))}
                 </div>
               ) : (
                 <>
@@ -1704,13 +2444,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         key={member.id}
                         className="member-card"
                         type="button"
-                        onClick={() => {
-                          setCommunityFocus("members");
-                          setProfileId(member.id);
-                        }}
+                        onClick={() => openMember(member.id)}
                       >
-                        <Avatar profile={member} size={42} />
-                        <strong>{member.display_name}</strong>
+                        <MemberFace member={member} size={42} frame={group.looks?.[member.id]?.frame} background={group.looks?.[member.id]?.background} rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem} rankLabel={prestigeFor(group.stats?.[member.id]?.seen ?? 0).label} />
                         {featureAccess.attendance ? (
                           plansFor(member.id)
                             .filter((row) => !today || row.showing.show_date >= today)
@@ -1718,6 +2454,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                             .map((row) => (
                               <span className="muted" key={row.showing_id}>
                                 {displayTitle(row.movie.title)} · {formatDay(row.showing.show_date)} · {row.status === "going" ? "Going" : "Interested"}
+                                {row.status === "going" && row.has_ticket ? " · Ticket" : ""}
                                 {row.status === "going" && row.seat ? ` · ${row.seat}` : ""}
                               </span>
                             ))
@@ -1729,55 +2466,6 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         ) : null}
                       </button>
                     ))}
-                  </div>
-                  <div className="share-card picks-shelf">
-                    <p className="eyebrow">Recommendations</p>
-                    {!featureAccess.recommendations ? (
-                      <p className="hint">Recommendations need the optional password on Profile.</p>
-                    ) : (
-                      <>
-                        <div className="picks-row">
-                          {(group.recommendations ?? []).length === 0 ? <p className="hint">The shelf is empty. Nominate a film.</p> : null}
-                          {(group.recommendations ?? []).map((pick) => (
-                            <div className="pick-card" key={pick.id}>
-                              {pick.poster_url ? <img src={pick.poster_url} alt="" /> : null}
-                              <strong>{displayTitle(pick.title)}</strong>
-                              <span className="muted">{pick.display_name}</span>
-                              {pick.note ? <span className="muted">{pick.note}</span> : null}
-                              {pick.profile_id === profile.id ? (
-                                <button className="ghost" type="button" onClick={() => void removeRecommendation(pick.id)}>
-                                  Remove
-                                </button>
-                              ) : null}
-                            </div>
-                          ))}
-                        </div>
-                        <div className="filters two">
-                          <select
-                            value={pickSlug}
-                            onChange={(e) => {
-                              setPickSlug(e.target.value);
-                              const movie = movies.find((item) => item.slug === e.target.value);
-                              setPickTitle(movie ? displayTitle(movie.title) : "");
-                            }}
-                          >
-                            <option value="">Nominate a film</option>
-                            {movies.map((movie) => (
-                              <option key={movie.slug} value={movie.slug}>
-                                {displayTitle(movie.title)}
-                              </option>
-                            ))}
-                          </select>
-                          <input value={pickNote} onChange={(e) => setPickNote(e.target.value)} placeholder="Short note, optional" maxLength={160} />
-                        </div>
-                        {!pickSlug ? (
-                          <input value={pickTitle} onChange={(e) => setPickTitle(e.target.value)} placeholder="Or type a film title" maxLength={120} />
-                        ) : null}
-                        <button className="primary" type="button" onClick={() => void addRecommendation().catch((err) => setError(err.message))}>
-                          Add recommendation
-                        </button>
-                      </>
-                    )}
                   </div>
                 </>
               )}
@@ -1798,43 +2486,131 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                 passwordCard
               ) : (
                 <>
-                  <h3>Going or interested</h3>
-                  {myPlans.length === 0 ? <p className="hint">No showings marked yet. Open a movie and pick a showtime.</p> : null}
-                  {myPlans.map((row) => (
-                    <button
-                      className="plan-row"
-                      type="button"
-                      key={row.showing_id}
-                      onClick={() => {
-                        setTab("movies");
-                        setSelectedSlug(row.movie.slug);
-                        setSelectedShowing(row.showing_id);
-                      }}
-                    >
-                      <strong>{displayTitle(row.movie.title)}</strong>
-                      <div className="muted">
-                        {formatDay(row.showing.show_date)} · {row.showing.time_label} · Theater {row.showing.auditorium ?? "TBA"}
-                        {row.showing.sold_out ? " · sold out" : ""} · {row.status === "going" ? "Going" : "Interested"}
-                        {row.status === "going" && row.seat ? ` · seat ${row.seat}` : ""}
+                  <h3>My Plans</h3>
+                  <p className="hint">Showtimes are Central Time.</p>
+                  {counterQueue.length ? (
+                    <button className="primary" type="button" onClick={() => openCounterFlow()}>
+                      Tickets at the counter
+                    </button>
+                  ) : null}
+                  {myPlans.length === 0 && myMovieInterests.length === 0 ? (
+                    <p className="hint">No movies marked yet. Open a movie and mark Going or Interested.</p>
+                  ) : null}
+                  <section className="plan-group">
+                    <h3>Going</h3>
+                    {goingPlans.length === 0 ? <p className="hint">No showings marked Going yet.</p> : null}
+                    {goingPlans.map((row) => (
+                      <div className="plan-row" key={row.showing_id}>
+                        <button
+                          className="plan-main"
+                          type="button"
+                          onClick={() => {
+                            setTab("movies");
+                            setSelectedSlug(row.movie.slug);
+                            setSelectedShowing(row.showing_id);
+                            setTicketDraft(Boolean(row.has_ticket));
+                            setSeatDraft(row.seat ?? "");
+                            setTicketPrompt(row.showing_id);
+                            setCalendarPrompt(false);
+                          }}
+                        >
+                          <strong>{displayTitle(row.movie.title)}</strong>
+                          <div className="muted">
+                            {formatDay(row.showing.show_date)} · {row.showing.time_label} · Theater {row.showing.auditorium ?? "TBA"}
+                            {row.showing.sold_out ? " · sold out" : ""}
+                            {row.has_ticket ? " · Ticket" : ""}
+                            {row.seat ? ` · seat ${row.seat}` : ""}
+                          </div>
+                          {upcomingPlan(row) && planNeedsTicket(row.has_ticket) ? <span className="need-ticket">Need ticket</span> : null}
+                          {row.has_ticket ? <span className="muted">Edit ticket</span> : <span className="muted">Add ticket</span>}
+                        </button>
+                        {featureAccess.attendance ? <AttendeeFaces rows={peopleFor(row.showing_id)} members={group.members} stats={group.stats} limit={4} onOpen={openMember} /> : null}
+                        <div className="plan-calendar">
+                          <a href={googleCalendarHref(row.movie, row.showing)} target="_blank" rel="noreferrer">
+                            Google Calendar
+                          </a>
+                          <a href={appleCalendarHref(row.showing_id)} data-skip-leave="1">
+                            Apple Calendar
+                          </a>
+                        </div>
                       </div>
-                      {featureAccess.attendance ? <AttendeeFaces rows={peopleFor(row.showing_id)} members={group.members} limit={4} /> : null}
-                    </button>
-                  ))}
-                  <h3>Seen</h3>
-                  {mySeen.length === 0 ? <p className="hint">No movies marked seen yet.</p> : null}
-                  {mySeen.map((row) => (
-                    <button
-                      className="plan-row"
-                      type="button"
-                      key={row.movie_slug}
-                      onClick={() => {
-                        setTab("movies");
-                        setSelectedSlug(row.movie_slug);
-                        setSelectedShowing("");
-                      }}
-                    >
-                      <strong>{displayTitle(movies.find((movie) => movie.slug === row.movie_slug)?.title ?? row.movie_slug)}</strong>
-                    </button>
+                    ))}
+                  </section>
+                  <section className="plan-group">
+                    <h3>Interested</h3>
+                    {interestedPlans.length === 0 && myMovieInterests.length === 0 ? <p className="hint">No movies marked Interested yet.</p> : null}
+                    {interestedPlans.map((row) => (
+                      <div className="plan-row" key={row.showing_id}>
+                        <button
+                          className="plan-main"
+                          type="button"
+                          onClick={() => {
+                            setTab("movies");
+                            setSelectedSlug(row.movie.slug);
+                            setSelectedShowing(row.showing_id);
+                            setCalendarPrompt(false);
+                          }}
+                        >
+                          <strong>{displayTitle(row.movie.title)}</strong>
+                          <div className="muted">
+                            {formatDay(row.showing.show_date)} · {row.showing.time_label} · Theater {row.showing.auditorium ?? "TBA"}
+                            {row.showing.sold_out ? " · sold out" : ""}
+                          </div>
+                          {upcomingPlan(row) && planNeedsTicket(row.has_ticket) ? <span className="need-ticket">Need ticket</span> : null}
+                        </button>
+                        {featureAccess.attendance ? <AttendeeFaces rows={peopleFor(row.showing_id)} members={group.members} stats={group.stats} limit={4} onOpen={openMember} /> : null}
+                        <div className="plan-calendar">
+                          <a href={googleCalendarHref(row.movie, row.showing)} target="_blank" rel="noreferrer">
+                            Google Calendar
+                          </a>
+                          <a href={appleCalendarHref(row.showing_id)} data-skip-leave="1">
+                            Apple Calendar
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+                    {myMovieInterests.map((movie) => (
+                      <button
+                        className="plan-row"
+                        type="button"
+                        key={movie.slug}
+                        onClick={() => {
+                          setTab("movies");
+                          setSelectedSlug(movie.slug);
+                          setSelectedShowing("");
+                          setCalendarPrompt(false);
+                        }}
+                      >
+                        <strong>{displayTitle(movie.title)}</strong>
+                        <div className="muted">Pick a showing</div>
+                        <span className="need-ticket">Need ticket</span>
+                      </button>
+                    ))}
+                  </section>
+                  <h3>Seen · {mySeen.length}</h3>
+                  {mySeen.length === 0 ? <p className="hint">None yet.</p> : null}
+                  {[...new Set(mySeen.map((row) => row.seen_year).filter(Boolean))].sort((a, b) => Number(b) - Number(a)).map((year) => (
+                    <div key={String(year)}>
+                      <button className="ghost" type="button" onClick={() => setSeenYearOpen(seenYearOpen === String(year) ? "" : String(year))}>
+                        {year} · {mySeen.filter((row) => row.seen_year === year).length}
+                      </button>
+                      {seenYearOpen === String(year)
+                        ? mySeen.filter((row) => row.seen_year === year).map((row) => (
+                            <button
+                              className="plan-row"
+                              type="button"
+                              key={row.movie_slug}
+                              onClick={() => {
+                                setTab("movies");
+                                setSelectedSlug(row.movie_slug);
+                                setSelectedShowing("");
+                              }}
+                            >
+                              <strong>{displayTitle(row.title || movies.find((movie) => movie.slug === row.movie_slug)?.title || row.movie_slug)}</strong>
+                            </button>
+                          ))
+                        : null}
+                    </div>
                   ))}
                 </>
               )}
@@ -1851,81 +2627,157 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     Join with a first name
                   </button>
                 </div>
+              ) : editing ? (
+                <div className="profile-card stack edit-card">
+                  <h3>Edit profile</h3>
+                  <label className="label">
+                    First name
+                    <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+                  </label>
+                  <label className="label">
+                    Gamer tag
+                    <input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={40} />
+                  </label>
+                  <AvatarPicker
+                    preview={{ ...profile, display_name: name || profile.display_name, first_name: name, avatar_emoji: emoji || null, avatar_color: color, avatar_photo: photoPreview || profile.avatar_photo }}
+                    emoji={emoji}
+                    color={color}
+                    tag={nickname}
+                    tagStyle={tagStyle}
+                    photo={photoPreview || profile.avatar_photo || ""}
+                    customLocked={(group?.shop?.credits ?? 0) < 50}
+                    seenCount={group?.shop?.credits ?? 0}
+                    owned={group?.shop?.owned ?? []}
+                    seenMovies={group?.shop?.movies ?? []}
+                    movieUnlocks={movieUnlocks}
+                    points={group?.stats?.[profile.id]?.points ?? 0}
+                    hideTag
+                    onEmoji={setEmoji}
+                    onColor={setColor}
+                    onTag={setNickname}
+                    onTagStyle={setTagStyle}
+                    onPhoto={(file) => {
+                      setPhotoFile(file);
+                      if (!file) {
+                        setPhotoPreview("");
+                        if ((group?.shop?.credits ?? 0) >= 50) {
+                          void api("/api/profile/avatar", { method: "DELETE" }).then(() => loadGroup()).catch((err) => setError(err.message));
+                        }
+                        return;
+                      }
+                      void compressPhoto(file).then((blob) => setPhotoPreview(URL.createObjectURL(blob))).catch((err) => setError(err.message));
+                    }}
+                  />
+                  <label className="label">
+                    <input type="checkbox" checked={couplesPass} onChange={(e) => setCouplesPass(e.target.checked)} /> Couples pass
+                  </label>
+                  <p className="hint">Save a couples pass if you use one. Extra movies that day then earn credit automatically.</p>
+                  <label className="label">
+                    Bio
+                    <input value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} />
+                  </label>
+                  <label className="label">
+                    Favorite genre
+                    <select value={genre} onChange={(e) => setGenre(e.target.value)}>
+                      <option value="">None</option>
+                      {GENRES.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {error ? <p className="error">{error}</p> : null}
+                  <button
+                    className="primary"
+                    type="button"
+                    onClick={() =>
+                      void createProfile()
+                        .then(async () => {
+                          if (group) await loadGroup();
+                          replaceView({ ...currentView(), tab: "profile", dialog: "" });
+                        })
+                        .catch((err) => setError(err.message))
+                    }
+                  >
+                    Save
+                  </button>
+                  <button className="ghost" type="button" onClick={() => replaceView({ ...currentView(), tab: "profile", dialog: "" })}>
+                    Cancel
+                  </button>
+                </div>
               ) : (
                 <>
                   <div className="profile-card">
-                    <div className="profile-hero">
-                      <Avatar profile={profile} size={56} />
-                      <div>
-                        <h3>{profile.display_name}</h3>
-                        {profile.favorite_genre ? <p className="hint">Favorite genre · {profile.favorite_genre}</p> : null}
-                        {profile.bio ? <p className="hint">{profile.bio}</p> : null}
-                      </div>
-                    </div>
                     <button
-                      className="ghost"
+                      className="primary"
                       type="button"
                       onClick={() => {
                         setName(profile.first_name || profile.display_name);
                         setNickname(profile.nickname ?? "");
+                        setTagStyle(profile.tag_style || "ticket");
                         setEmoji(profile.avatar_emoji ?? "");
                         setColor(profile.avatar_color);
                         setBio(profile.bio ?? "");
                         setGenre(profile.favorite_genre ?? "");
                         setCinemaSavant(profile.cinema_savant == null ? "" : profile.cinema_savant ? "yes" : "no");
-                        setEditing((value) => !value);
+                        setCouplesPass(Boolean(profile.couples_pass));
+                        setPhotoFile(null);
+                        setPhotoPreview("");
+                        setEditing(true);
                       }}
                     >
-                      {editing ? "Close editor" : "Edit profile"}
+                      Edit profile
                     </button>
-                    {editing ? (
-                      <div className="stack edit-card">
-                        <label className="label">
-                          First name
-                          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
-                        </label>
-                        <label className="label">
-                          Nickname, optional
-                          <input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={40} />
-                        </label>
-                        <label className="label">
-                          Short bio, optional
-                          <input value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} />
-                        </label>
-                        <label className="label">
-                          Favorite genre, optional
-                          <select value={genre} onChange={(e) => setGenre(e.target.value)}>
-                            <option value="">No favorite yet</option>
-                            {GENRES.map((item) => (
-                              <option key={item} value={item}>
-                                {item}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <div className="label">Are you a Cinema Savant user? (required)</div>
-                        <div className="swatches">
-                          <button type="button" className={`swatch wide ${cinemaSavant === "yes" ? "on" : ""}`} onClick={() => setCinemaSavant("yes")}>
-                            Yes
-                          </button>
-                          <button type="button" className={`swatch wide ${cinemaSavant === "no" ? "on" : ""}`} onClick={() => setCinemaSavant("no")}>
-                            No
-                          </button>
-                        </div>
-                        <button
-                          className="primary"
-                          type="button"
-                          onClick={() =>
-                            void createProfile()
-                              .then(async () => {
-                                setEditing(false);
-                                if (group) await loadGroup();
-                              })
+                    <RankCard member={profile} stats={group?.stats?.[profile.id]} look={group?.looks?.[profile.id]} />
+                    {featureAccess.seen && group?.shop?.progress ? (
+                      <div className="share-card stack">
+                        <h3>Titles and emblems</h3>
+                        <p className="hint">Watch movies to unlock rarer titles, emblems, and designs. Everything stays free.</p>
+                        <EmblemPicker
+                          username={actualName(profile)}
+                          title={profile.nickname || group.looks?.[profile.id]?.title || prestigeFor(group.stats?.[profile.id]?.seen ?? 0).title}
+                          emblem={group.looks?.[profile.id]?.emblem || "ticket"}
+                          card={group.looks?.[profile.id]?.card || "ticket"}
+                          points={group.stats?.[profile.id]?.points ?? 0}
+                          seen={group.stats?.[profile.id]?.seen ?? group.shop.credits}
+                          reviews={group.stats?.[profile.id]?.reviews ?? 0}
+                          movies={group.shop.movies}
+                          items={group.shop.progress}
+                          equippedId={group.shop.equipped.emblem}
+                          onEquip={(itemId) =>
+                            void api("/api/shop", { method: "POST", body: JSON.stringify({ action: "equip-unlock", itemId }) })
+                              .then(() => loadGroup())
                               .catch((err) => setError(err.message))
                           }
-                        >
-                          Save profile
-                        </button>
+                        />
+                        <strong>Calling cards</strong>
+                        {group.shop.progress.filter((item) => item.slot === "card").map((item) => {
+                          const movieName = item.movie ? movies.find((movie) => movie.slug === item.movie)?.title : "";
+                          const locked = Boolean((item.seen && (group.shop?.credits ?? 0) < item.seen) || (item.movie && !(group.shop?.movies ?? []).includes(item.movie)) || (item.prestige && (group.shop?.prestige ?? 0) < item.prestige));
+                          const equipped = group.shop?.equipped[item.slot] === item.id;
+                          return (
+                            <div className="plan-row" key={item.id}>
+                              <strong>{item.name}</strong>
+                              <span className="muted">{locked ? (item.movie ? `Watch ${unlockMovieName(movieName || item.movie)}` : item.prestige ? `Reach Prestige ${item.prestige}` : `See ${item.seen} movies`) : equipped ? "Equipped" : "Unlocked"}</span>
+                              <button
+                                className="ghost"
+                                type="button"
+                                disabled={locked}
+                                onClick={() =>
+                                  void api("/api/shop", {
+                                    method: "POST",
+                                    body: JSON.stringify(equipped ? { action: "unequip", slot: item.slot } : { action: "equip-unlock", itemId: item.id }),
+                                  })
+                                    .then(() => loadGroup())
+                                    .catch((err) => setError(err.message))
+                                }
+                              >
+                                {equipped ? "Unequip" : "Equip"}
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                     ) : null}
                     <ConnectedAccounts onChange={setConnections} googleLocked={!featureAccess.googleCalendar} />
@@ -1950,7 +2802,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         </button>
                       </div>
                     ) : null}
-                    {isOwner || profile.cinema_savant === false ? <TicketInbox isOwner={isOwner} /> : null}
+                    {profile.ticket_guest ? (
+                      <p className="hint">Ticket requests stay on the special invite page.</p>
+                    ) : null}
                   </div>
                   <div className="share-card">
                     <p className="eyebrow">Invite</p>
@@ -1962,6 +2816,46 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     </button>
                   </div>
                   {passwordCard}
+                  {featureAccess.seen && group?.shop ? (
+                    <div className="share-card stack">
+                      <h3>Unlocks · {group.shop.points} pts</h3>
+                      <p className="hint">Free unlocks earned by watching movies. Nothing here costs money.</p>
+                      {(group.shop.items ?? SHOP_ITEMS).map((item) => {
+                        const owned = group.shop?.owned.includes(item.id);
+                        const equipped = group.shop?.equipped[item.slot] === item.id;
+                        const locked = Boolean((item.seen && (group.shop?.credits ?? 0) < item.seen) || (item.movie && !(group.shop?.movies ?? []).includes(item.movie)));
+                        return (
+                          <div className="plan-row" key={item.id}>
+                            <strong>{item.name}</strong>
+                            <span className="muted">{locked ? "Locked" : `${item.cost} pts`}</span>
+                            {!owned ? (
+                              <button className="ghost" type="button" disabled={locked} onClick={() => void api<ShopState>("/api/shop", { method: "POST", body: JSON.stringify({ action: "buy", itemId: item.id }) }).then(() => loadGroup()).catch((err) => setError(err.message))}>
+                                Buy
+                              </button>
+                            ) : (
+                              <button className="ghost" type="button" onClick={() => void api<ShopState>("/api/shop", { method: "POST", body: JSON.stringify(equipped ? { action: "unequip", slot: item.slot } : { action: "equip", itemId: item.id }) }).then(() => loadGroup()).catch((err) => setError(err.message))}>
+                                {equipped ? "Unequip" : "Equip"}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {(group.shop.credits ?? 0) >= 100 ? (
+                        <>
+                          <input value={customLabel} onChange={(e) => setCustomLabel(e.target.value)} placeholder="Custom title" maxLength={16} />
+                          <div className="seat-actions">
+                            <button className={customKind === "badge" ? "primary" : "ghost"} type="button" onClick={() => setCustomKind("badge")}>Badge</button>
+                            <button className={customKind === "title" ? "primary" : "ghost"} type="button" onClick={() => setCustomKind("title")}>Title</button>
+                          </div>
+                          <button className="primary" type="button" onClick={() => void api<ShopState>("/api/shop", { method: "POST", body: JSON.stringify({ action: "custom", kind: customKind, label: customLabel, color: customColor, icon: customIcon }) }).then(() => loadGroup()).catch((err) => setError(err.message))}>
+                            Save custom
+                          </button>
+                        </>
+                      ) : (
+                        <p className="hint">Custom unlocks at 100 movies</p>
+                      )}
+                    </div>
+                  ) : null}
                 </>
               )}
             </div>
@@ -1969,13 +2863,184 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         </div>
       ) : null}
 
+      {ready && showWelcome && !profile && !mustJoinShare ? (
+        <div className="welcome-wrap">
+          <div className="welcome stack welcome-first">
+            <img src={assetUrl("/rot-community-cover.jpg")} alt="" />
+            <h2>ROT Community</h2>
+            <p className="hint">Movies and who's going.</p>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => {
+                try { localStorage.setItem("rot_entered", "1"); } catch { /* ignore */ }
+                setShowWelcome(false);
+              }}
+            >
+              Browse movies
+            </button>
+            <button
+              className="ghost"
+              type="button"
+              onClick={() => {
+                try { localStorage.setItem("rot_entered", "1"); } catch { /* ignore */ }
+                setShowWelcome(false);
+                setShowJoin(true);
+              }}
+            >
+              Join
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {showJoin && !mustJoinShare ? <div className="dialog-backdrop">{joinForm}</div> : null}
 
-      {calendarPrompt ? (
+      {boxOpen && group && profile ? (
+        <div className="box-office" role="dialog" aria-labelledby="box-office-title">
+          {boxDone || (!boxItem && !boxBridge) ? (
+            <div className="box-office-card stack">
+              <h2 id="box-office-title">Ticket summary</h2>
+              {boxResults.length === 0 ? <p className="hint">No movies in this visit.</p> : null}
+              {boxResults.map((row) => (
+                <p className="box-summary-row" key={`${row.group}-${row.showingId}`}>
+                  <strong>{row.title}</strong>
+                  <span>{row.group === "going" ? "Going" : "Interested"} · {row.when}</span>
+                  <span>{row.skipped ? "Skipped" : row.seat ? `Seat ${row.seat}` : "Ticket saved"}</span>
+                </p>
+              ))}
+              <button className="primary" type="button" onClick={() => stepBack({ ...currentView(), tab: "plans", dialog: "" })}>
+                Done
+              </button>
+            </div>
+          ) : boxBridge ? (
+            <div className="box-office-card stack">
+              <p className="box-group">Going</p>
+              <h2 id="box-office-title">Going is finished</h2>
+              <p className="box-when">Next: Interested</p>
+              <p className="hint">The interested movies come next in this same visit.</p>
+              <button className="primary" type="button" onClick={() => continueCounterGroup()}>
+                Continue to Interested
+              </button>
+            </div>
+          ) : boxItem && !boxShowing ? (
+            <div className="box-office-card stack">
+              <p className="box-group">Interested</p>
+              <p className="hint">{boxIndex + 1} of {boxQueue.length}</p>
+              <h2 id="box-office-title">{displayTitle(boxItem.movie.title)}</h2>
+              <p className="box-when">Pick a showing</p>
+              <div className="box-picks">
+                {boxItem.movie.showings
+                  .filter((showing) => !today || showing.show_date >= today)
+                  .map((showing) => (
+                    <button
+                      className="ghost"
+                      type="button"
+                      key={showing.id}
+                      onClick={() => {
+                        setBoxPick(showing.id);
+                        setSeatDraft("");
+                      }}
+                    >
+                      {formatDay(showing.show_date)} · {showing.time_label}
+                    </button>
+                  ))}
+              </div>
+              <button
+                className="ghost"
+                type="button"
+                onClick={() =>
+                  advanceCounter({
+                    showingId: boxItem.key,
+                    title: displayTitle(boxItem.movie.title),
+                    when: "No showing picked",
+                    seat: "",
+                    skipped: true,
+                    group: "interested",
+                  })
+                }
+              >
+                Skip
+              </button>
+            </div>
+          ) : boxItem && boxShowing ? (
+            <div className="box-office-card stack">
+              <p className="box-group">{boxItem.group === "going" ? "Going" : "Interested"}</p>
+              <p className="hint">{boxIndex + 1} of {boxQueue.length}</p>
+              {planNeedsTicket(boxItem.hasTicket) ? <p className="need-ticket">Need ticket</p> : null}
+              <h2 id="box-office-title">{displayTitle(boxItem.movie.title)}</h2>
+              <p className="box-when">{formatDay(boxShowing.show_date)}</p>
+              <p className="box-when">{boxShowing.time_label} CT</p>
+              <div className="box-people">
+                {peopleFor(boxShowing.id).filter((row) => row.status === "going").length === 0 ? (
+                  <p className="hint">No one else is marked going.</p>
+                ) : (
+                  peopleFor(boxShowing.id)
+                    .filter((row) => row.status === "going")
+                    .map((row) => (
+                      <p className="box-person" key={row.profile_id}>
+                        <MemberFace member={faceFor(group.members, row.profile_id, row.display_name)} size={28} />
+                        <span>{row.seat ? `Seat ${row.seat}` : row.has_ticket ? "Ticket" : "Going"}</span>
+                      </p>
+                    ))
+                )}
+              </div>
+              <label className="label">
+                Your seat
+                <input
+                  value={seatDraft}
+                  onChange={(e) => setSeatDraft(e.target.value)}
+                  placeholder="H12"
+                  maxLength={6}
+                  autoCapitalize="characters"
+                />
+              </label>
+              {error ? <p className="error">{error}</p> : null}
+              <button
+                className="primary"
+                type="button"
+                onClick={() =>
+                  void (async () => {
+                    if (boxItem.group === "interested") await markGoingQuiet(boxShowing.id);
+                    await saveTicket(boxShowing.id, true, seatDraft);
+                    advanceCounter({
+                      showingId: boxShowing.id,
+                      title: displayTitle(boxItem.movie.title),
+                      when: `${formatDay(boxShowing.show_date)} · ${boxShowing.time_label}`,
+                      seat: seatDraft.trim().toUpperCase(),
+                      skipped: false,
+                      group: boxItem.group,
+                    });
+                  })().catch((err) => setError(err.message))
+                }
+              >
+                {boxIndex + 1 >= boxQueue.length ? "Save" : "Save and next"}
+              </button>
+              <button
+                className="ghost"
+                type="button"
+                onClick={() =>
+                  advanceCounter({
+                    showingId: boxShowing.id,
+                    title: displayTitle(boxItem.movie.title),
+                    when: `${formatDay(boxShowing.show_date)} · ${boxShowing.time_label}`,
+                    seat: "",
+                    skipped: true,
+                    group: boxItem.group,
+                  })
+                }
+              >
+                Skip
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {calendarPrompt && !leavePrompt && !ticketPrompt && !boxOpen ? (
         <div className="dialog-backdrop" role="dialog" aria-labelledby="calendar-prompt-title">
           <div className="welcome stack">
-            <h2 id="calendar-prompt-title">Add this movie to Google Calendar?</h2>
-            <p className="hint">Add to Calendar opens Google Calendar.</p>
+            <h2 id="calendar-prompt-title">Add this showing to your calendar?</h2>
             <button
               className="primary"
               type="button"
@@ -1984,6 +3049,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                   replaceView({ ...currentView(), dialog: "" });
                   window.open(href, "_blank", "noopener,noreferrer");
                 };
+                if (selectedMovie && activeShowing) {
+                  openCalendar(googleCalendarHref(selectedMovie, activeShowing));
+                  return;
+                }
                 if (calendarLinks?.google) {
                   openCalendar(calendarLinks.google);
                   return;
@@ -1997,9 +3066,19 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                   .catch((err) => setError(err instanceof Error ? err.message : "Could not open Google Calendar"));
               }}
             >
-              Add to Calendar
+              Google Calendar
             </button>
-            <button className="ghost" type="button" onClick={() => stepBack({ ...currentView(), dialog: "" })}>
+            {selectedShowing ? (
+              <a
+                className="ghost calendar-apple"
+                href={appleCalendarHref(selectedShowing)}
+                data-skip-leave="1"
+                onClick={() => replaceView({ ...currentView(), dialog: "" })}
+              >
+                Apple Calendar
+              </a>
+            ) : null}
+            <button className="ghost" type="button" onClick={() => replaceView({ ...currentView(), dialog: "" })}>
               Not now
             </button>
           </div>
@@ -2023,7 +3102,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
               >
                 Continue
               </button>
-              <button className="ghost" type="button" onClick={() => stepBack({ ...currentView(), dialog: "" })}>
+              <button className="ghost" type="button" onClick={() => replaceView({ ...currentView(), dialog: "" })}>
                 Stay here
               </button>
             </div>
@@ -2031,7 +3110,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         </div>
       ) : null}
 
-      {ready && !mustJoinShare ? (
+      {ready && !mustJoinShare && !(showWelcome && !profile) ? (
         <nav className="bottom-nav" aria-label="Main">
           {(
             [
@@ -2046,13 +3125,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
               type="button"
               className={tab === id ? "on" : ""}
               aria-current={tab === id ? "page" : undefined}
-              onClick={() => {
-                setTab(id);
-                setSelectedSlug("");
-                setSelectedShowing("");
-                setProfileId("");
-                if (id === "community" && tab !== "community") setCommunityFocus("going");
-              }}
+              onClick={() => openTab(id)}
             >
               {label}
             </button>
@@ -2065,6 +3138,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         <a href={appPath("/co-admin")}>Co-admin sign in</a>
       </footer>
       <TheaterFx burst={burst} />
+      <CelebrationFx celebration={celebration} onDismiss={() => setCelebration(null)} />
     </div>
   );
 }

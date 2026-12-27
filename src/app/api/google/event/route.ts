@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   if (blocked) return blocked;
   const profile = await currentProfile();
   if (!profile) return bad("Create a profile first", 401);
-  if (!(await canUseFeature(profile, "googleCalendar"))) return bad("Set a password to connect Google Calendar", 403);
+  if (!(await canUseFeature(profile, "googleCalendar"))) return bad("Create an optional login to save and access Google Calendar", 403);
   const body = (await request.json().catch(() => null)) as { showingId?: string } | null;
   const showingId = body?.showingId ?? "";
   if (!/^[A-Za-z0-9|_.:-]{3,120}$/.test(showingId)) return bad("Unknown showing");

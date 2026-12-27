@@ -22,6 +22,12 @@ export function siteUrl(): string {
   return `${window.location.origin}${BASE_PATH}/`;
 }
 
+export function ticketInviteUrl(token: string): string {
+  if (typeof window === "undefined" || !token) return "";
+  const root = `${window.location.origin}${BASE_PATH}`;
+  return `${root}/tickets/?invite=${encodeURIComponent(token)}`;
+}
+
 export function groupShareUrl(token: string, mainGroup: boolean): string {
   if (typeof window === "undefined" || !token) return "";
   if (mainGroup) return siteUrl();
@@ -79,7 +85,7 @@ export function clearStaffSession() {
 
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
-  if (init?.body && !headers.has("content-type")) headers.set("content-type", "application/json");
+  if (init?.body && !(init.body instanceof FormData) && !headers.has("content-type")) headers.set("content-type", "application/json");
   const token = staffRequest(url) ? staffToken() || sessionToken() : sessionToken();
   if (token && !headers.has("authorization")) headers.set("authorization", `Bearer ${token}`);
   const response = await fetch(apiUrl(url), {

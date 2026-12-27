@@ -18,3 +18,18 @@ export function displayTitle(title: string): string {
     })
     .join("");
 }
+
+export function unlockMovieName(title: string): string {
+  let text = title
+    .replace(/\s*\([^)]*presented by[^)]*\)/gi, "")
+    .replace(/\s+with\s+.+$/i, "")
+    .replace(/\s+-\s+Presented by\s+.+$/i, "")
+    .replace(/\s+Presented by\s+.+$/i, "")
+    .replace(/^(OK Computer|Phantom Fest|New Restoration|Essentials|Cozy Cinema|Advance Screening|French Premiere Presents|Poison Girl Presents)\s*:?\s*/i, "")
+    .replace(/^Cinema Spelunking\s*:?\s*/i, "Cinema Spelunking ")
+    .replace(/[\s:–-]+$/g, "")
+    .trim();
+  text = displayTitle(text);
+  if (/carnegie hall/i.test(text) || /carnegie hall/i.test(title)) return "Carnegie Hall";
+  return text || displayTitle(title);
+}

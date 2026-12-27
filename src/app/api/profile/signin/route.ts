@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     display_name: string;
     first_name: string | null;
     nickname: string | null;
+    tag_style: string | null;
     avatar_emoji: string | null;
     avatar_color: string;
     bio: string | null;
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     cinema_savant: boolean | null;
     password_hash: string | null;
   }>(
-    `select id, display_name, first_name, nickname, avatar_emoji, avatar_color, bio, favorite_genre,
+    `select id, display_name, first_name, nickname, tag_style, avatar_emoji, avatar_color, avatar_photo, bio, favorite_genre,
             letterboxd_username, cinema_savant, password_hash
      from profiles where login_key = $1 and password_hash is not null`,
     [loginKey(firstName, nickname)],
