@@ -339,7 +339,7 @@ export const PREPARED_FACTS: Record<string, FactQuestion> = {
     "Who directed Diva?",
     "Jean-Jacques Beineix",
     ["Luc Besson", "Jean-Pierre Jeunet", "Leos Carax"],
-    "The 1981 French thriller follows a courier who records an opera singer.",
+    "The 1981 French thriller follows a postman who records an opera singer.",
     WIKI,
   ),
   "OK-Computer-PROBLEMISTA": fact(

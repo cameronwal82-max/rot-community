@@ -339,6 +339,95 @@ function MemberFace({
   );
 }
 
+function Fold({ title, children, open = false }: { title: string; children: React.ReactNode; open?: boolean }) {
+  return (
+    <details className="fold" open={open}>
+      <summary>{title}</summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  );
+}
+
+type QuotePlay = {
+  date: string;
+  quote: string;
+  choices: { id: string; label: string }[];
+  points: number;
+  maxGuesses: number;
+  guesses: number;
+  solved: boolean;
+  revealed: boolean;
+  awarded: boolean;
+  locked: boolean;
+  signedIn?: boolean;
+  canEarn?: boolean;
+  character?: string;
+  movie?: string;
+  year?: number;
+  correct?: boolean;
+  pointsAwarded?: number;
+};
+
+function QuoteCard({
+  quote,
+  choice,
+  note,
+  busy,
+  onChoice,
+  onGuess,
+  onSignIn,
+}: {
+  quote: QuotePlay | null;
+  choice: string;
+  note: string;
+  busy: boolean;
+  onChoice: (id: string) => void;
+  onGuess: () => void;
+  onSignIn: () => void;
+}) {
+  if (!quote) return null;
+  const done = quote.locked || quote.solved || quote.revealed;
+  return (
+    <section className="quote-card" aria-label="Movie quote of the day">
+      <p className="eyebrow">Quote of the day</p>
+      <blockquote>{quote.quote}</blockquote>
+      {done ? (
+        <p className="quote-reveal">
+          {quote.character ? `${quote.character} · ` : ""}
+          {quote.movie} ({quote.year})
+          {quote.solved ? ` · +${quote.points} pts` : ""}
+        </p>
+      ) : (
+        <>
+          <p className="hint">Which movie is this from? {quote.points} points if you get it.</p>
+          <div className="quote-choices">
+            {quote.choices.map((item) => (
+              <button
+                key={item.id}
+                className={choice === item.id ? "primary" : "ghost"}
+                type="button"
+                onClick={() => onChoice(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {quote.canEarn ? (
+            <button className="primary" type="button" disabled={!choice || busy} onClick={onGuess}>
+              Guess
+            </button>
+          ) : (
+            <button className="ghost" type="button" onClick={onSignIn}>
+              Sign in to earn today's points
+            </button>
+          )}
+        </>
+      )}
+      {note ? <p className="hint" role="status">{note}</p> : null}
+    </section>
+  );
+}
+
 function UnreadBadge({ count }: { count: number }) {
   if (!count) return null;
   return (
@@ -428,6 +517,11 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [signFirst, setSignFirst] = useState("");
   const [signNick, setSignNick] = useState("");
   const [signPassword, setSignPassword] = useState("");
+  const [joinPassword, setJoinPassword] = useState("");
+  const [quote, setQuote] = useState<QuotePlay | null>(null);
+  const [quoteChoice, setQuoteChoice] = useState("");
+  const [quoteNote, setQuoteNote] = useState("");
+  const [quoteBusy, setQuoteBusy] = useState(false);
   const [featureAccess, setFeatureAccess] = useState<FeatureAccess>({
     messages: false,
     attendance: false,
@@ -489,7 +583,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   const [tab, setTab] = useState<Tab>("movies");
   const [chatMode, setChatMode] = useState<ChatMode>("group");
   const [dmWith, setDmWith] = useState("");
-  const [communityFocus, setCommunityFocus] = useState<CommunityFocus>("going");
+  const [chatThread, setChatThread] = useState(false);
+  const [communityFocus, setCommunityFocus] = useState<CommunityFocus>("chat");
   const [goingMonth, setGoingMonth] = useState("");
   const [seatDraft, setSeatDraft] = useState("");
   const seatShowing = useRef("");
@@ -688,12 +783,22 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
 
   useEffect(() => {
     if (!ready || profile || shareToken) return;
-    let entered = "";
-    try { entered = localStorage.getItem("rot_entered") ?? ""; } catch { entered = ""; }
+    let dismissed = "";
+    try { dismissed = sessionStorage.getItem("rot_launch_dismissed") ?? ""; } catch { dismissed = ""; }
     const params = new URLSearchParams(window.location.search);
-    if (entered || params.get("movie") || params.get("tab") || params.get("dialog") === "join") return;
+    if (dismissed || params.get("dialog") === "join") return;
     setShowWelcome(true);
   }, [ready, profile, shareToken]);
+
+  useEffect(() => {
+    if (!ready) return;
+    void api<QuotePlay>("/api/quote")
+      .then((data) => {
+        setQuote(data);
+        setQuoteNote("");
+      })
+      .catch(() => setQuote(null));
+  }, [ready, profile?.id, profile?.has_password]);
 
   useEffect(() => {
     if (!group || !selectedSlug || !featureAccess.seen) {
@@ -719,7 +824,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   }, [group, loadCatalog, loadGroup]);
 
   useEffect(() => {
-    if (!group || tab !== "community" || communityFocus !== "chat") return;
+    if (!group || tab !== "community" || communityFocus !== "chat" || !chatThread) return;
     let stop = false;
     const pull = async () => {
       if (chatMode === "dm" && !dmWith) {
@@ -745,7 +850,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       stop = true;
       clearInterval(timer);
     };
-  }, [group, tab, chatMode, dmWith, communityFocus]);
+  }, [group, tab, chatMode, dmWith, communityFocus, chatThread]);
 
   useEffect(() => {
     if (!group || !featureAccess.messages) {
@@ -770,7 +875,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   }, [group, featureAccess.messages]);
 
   useEffect(() => {
-    if (!group || !featureAccess.messages || tab !== "community" || communityFocus !== "chat" || profileId) return;
+    if (!group || !featureAccess.messages || tab !== "community" || communityFocus !== "chat" || profileId || !chatThread) return;
     if (chatMode === "dm" && !dmWith) return;
     const conversation = chatMode === "dm" ? dmWith : "group";
     let stop = false;
@@ -785,7 +890,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     return () => {
       stop = true;
     };
-  }, [group, featureAccess.messages, tab, communityFocus, chatMode, dmWith, profileId, messages.length]);
+  }, [group, featureAccess.messages, tab, communityFocus, chatMode, dmWith, chatThread, profileId, messages.length]);
 
   const calendarShowingId = selectedShowing;
 
@@ -891,10 +996,6 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
           ? currentWeek
           : weeks[0]?.weekKey || currentWeek;
     if (month === browseMonth && week === browseWeek) return;
-    if (!browseMonth && historyIndex.current === 0) {
-      replaceView({ ...currentView(), tab: "movies", month, week });
-      return;
-    }
     setBrowseMonth(month);
     setBrowseWeek(week);
   }, [ready, today, tab, browseMonth, browseWeek, grouped, linkedShowing, selectedSlug, movies]);
@@ -1068,7 +1169,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       window.history.pushState({ rot: true, index: historyIndex.current, leave: leavePrompt }, "", href);
     }
     lastHistoryView.current = view;
-  }, [tab, selectedSlug, selectedShowing, profileId, chatMode, dmWith, communityFocus, showJoin, showWelcome, calendarPrompt, leavePrompt, editing, boxOpen, factOpen, browseMonth, browseWeek]);
+  }, [tab, selectedSlug, selectedShowing, profileId, chatMode, dmWith, chatThread, communityFocus, showJoin, showWelcome, calendarPrompt, leavePrompt, editing, boxOpen, factOpen, browseMonth, browseWeek]);
 
   function dismissShowtimePanel() {
     replaceView({ ...currentView(), showing: "", dialog: "" });
@@ -1140,7 +1241,12 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setSelectedSlug("");
     setSelectedShowing("");
     setProfileId("");
-    if (id === "community" && tab !== "community") setCommunityFocus("going");
+    if (id === "community" && tab !== "community") {
+      setCommunityFocus("chat");
+      setChatThread(false);
+      setChatMode("group");
+      setDmWith("");
+    }
     window.scrollTo(0, 0);
   }
 
@@ -1245,6 +1351,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         favoriteGenre: genre,
         cinemaSavant: true,
         couplesPass,
+        password: joinPassword || undefined,
       }),
     });
     setProfile(data.profile);
@@ -1401,8 +1508,39 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setStatusNote(seat.trim() ? `Seat ${seat.trim().toUpperCase()} saved.` : "Seat removed.");
   }
 
+  async function communityTokenForSeen() {
+    if (group?.group.shareToken) return group.group.shareToken;
+    if (!profile) return "";
+    if (shareToken) {
+      const data = await api<GroupState & { needsJoin?: boolean }>(`/api/groups/${shareToken}`);
+      if (data.needsJoin) return "";
+      setNeedsJoin(false);
+      setGroup(data);
+      setProfile(data.me);
+      if (data.featureAccess) setFeatureAccess(data.featureAccess);
+      return data.group.shareToken;
+    }
+    const data = await api<GroupState>("/api/community");
+    setNeedsJoin(false);
+    setGroup(data);
+    setProfile(data.me);
+    if (data.featureAccess) setFeatureAccess(data.featureAccess);
+    return data.group.shareToken;
+  }
+
   async function openSeenFact(movieSlug: string) {
-    if (!group) {
+    if (!profile) {
+      setShowWelcome(true);
+      return;
+    }
+    let token = "";
+    try {
+      token = await communityTokenForSeen();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load community");
+      return;
+    }
+    if (!token) {
       setShowJoin(true);
       return;
     }
@@ -1416,7 +1554,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setSeenYear(chicagoYear());
     try {
       const data = await api<{ challengeId: string; prompt: string; choices: { id: string; label: string }[]; hint?: string }>(
-        `/api/groups/${group.group.shareToken}/watched/fact`,
+        `/api/groups/${token}/watched/fact`,
         { method: "POST", body: JSON.stringify({ movieSlug }) },
       );
       setFactChallenge(data);
@@ -1451,7 +1589,6 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
   }
 
   function closeSeenFact() {
-    setFactOpen(false);
     setFactMovie("");
     setFactChallenge(null);
     setFactChoice("");
@@ -1459,6 +1596,11 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setFactHint("");
     setFactNote("");
     setSeenPick("");
+    if (factOpen) {
+      stepBack({ ...currentView(), dialog: "" });
+      return;
+    }
+    setFactOpen(false);
   }
 
   async function setSeen(movieSlug: string, seen: boolean, exception?: "couples" | "full_price") {
@@ -1480,8 +1622,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setSeenPick("");
     if (data.reward?.pending) setStatusNote("This extra movie is waiting for admin approval.");
     else if (seen && data.reward?.credited) setStatusNote("Marked seen.");
-    else if (seen && data.reward?.reason === "not-eligible") setStatusNote("Marked seen. Credit needs a River Oaks showing you joined before it started, after it ends.");
     else if (seen && data.reward?.reason === "overlap") setStatusNote("Marked seen. Overlapping showings do not earn extra credit.");
+    else if (seen) setStatusNote("Marked seen.");
   }
 
   async function addRecommendation() {
@@ -1567,6 +1709,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
       member: profileId,
       chat: chatMode,
       withId: dmWith,
+      thread: chatThread,
       focus: tab === "community" ? communityFocus : "chat",
       dialog: showWelcome ? "welcome" : showJoin ? "join" : editing ? "edit" : boxOpen ? "box" : calendarPrompt ? "calendar" : leavePrompt ? "leave" : factOpen ? "fact" : "",
       month: tab === "movies" ? browseMonth : "",
@@ -1581,6 +1724,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
     setProfileId(view.member);
     setChatMode(view.chat);
     setDmWith(view.withId);
+    setChatThread(view.thread);
     setCommunityFocus(view.focus);
     setShowJoin(view.dialog === "join");
     setShowWelcome(view.dialog === "welcome");
@@ -1765,6 +1909,32 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
           </select>
         </label>
       </div>
+      {!selectedMovie ? (
+        <QuoteCard
+          quote={quote}
+          choice={quoteChoice}
+          note={quoteNote}
+          busy={quoteBusy}
+          onChoice={setQuoteChoice}
+          onGuess={() => {
+            if (!quoteChoice) return;
+            setQuoteBusy(true);
+            void api<QuotePlay>("/api/quote/answer", { method: "POST", body: JSON.stringify({ choiceId: quoteChoice }) })
+              .then((data) => {
+                setQuote(data);
+                setQuoteChoice("");
+                setQuoteNote(data.correct ? `Correct. ${data.pointsAwarded ? `+${data.pointsAwarded} points.` : "Today's quote is already saved."}` : data.locked ? "That's the last guess for today." : "Not quite. Try another movie.");
+                if (data.correct) void loadGroup().catch(() => undefined);
+              })
+              .catch((err) => setQuoteNote(err instanceof Error ? err.message : "Could not check that guess"))
+              .finally(() => setQuoteBusy(false));
+          }}
+          onSignIn={() => {
+            setShowWelcome(true);
+            setShowJoin(false);
+          }}
+        />
+      ) : null}
       <button className="home-banner" type="button" onClick={() => goLogoHome()}>
         <span className="home-banner-photo">
           <img src={assetUrl("/home-banner.jpg")} alt="" />
@@ -1809,11 +1979,25 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
               <p>
                 {selectedMovie.rating ?? "NR"} · {selectedMovie.runtime ?? "?"} min
               </p>
-              <p>{selectedMovie.description}</p>
-              <MovieScores movie={selectedMovie} pending={scoresPending} />
-              <MovieTrailer movie={selectedMovie} />
+              <Fold title="About this movie">
+                <p>{selectedMovie.description}</p>
+                <MovieScores movie={selectedMovie} pending={scoresPending} />
+                <MovieTrailer movie={selectedMovie} />
+              </Fold>
               <p className="hint">{visibleShowings.length} showtimes · Central Time</p>
-              {featureAccess.seen && group ? (
+              {!profile ? (
+                <div className="review-box stack">
+                  <button className="ghost" type="button" onClick={() => setShowWelcome(true)}>
+                    Mark seen
+                  </button>
+                </div>
+              ) : !group ? (
+                <div className="review-box stack">
+                  <button className="ghost" type="button" onClick={() => void openSeenFact(selectedMovie.slug)}>
+                    Mark seen
+                  </button>
+                </div>
+              ) : (
                 <div className="review-box stack">
                   {iSaw(selectedMovie.slug) ? (
                     <button className="ghost" type="button" onClick={() => void setSeen(selectedMovie.slug, false).catch((err) => setError(err.message))}>
@@ -1829,8 +2013,19 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         Bought a full-price ticket
                       </button>
                     </div>
-                  ) : (
+                  ) : featureAccess.seen ? (
                     <button className="ghost" type="button" onClick={() => void openSeenFact(selectedMovie.slug)}>
+                      Mark seen
+                    </button>
+                  ) : (
+                    <button
+                      className="ghost"
+                      type="button"
+                      onClick={() => {
+                        if (!profile) setShowWelcome(true);
+                        else setShowJoin(true);
+                      }}
+                    >
                       Mark seen
                     </button>
                   )}
@@ -1902,7 +2097,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     </p>
                   ))}
                 </div>
-              ) : null}
+              )}
               {statusNote ? (
                 <p className="status-note" role="status">
                   {statusNote}
@@ -2168,13 +2363,13 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                 method: "POST",
                 body: JSON.stringify({ firstName: signFirst, nickname: signNick, password: signPassword }),
               })
-                .then(async (data) => {
-                  setProfile(data.profile);
+                .then(async () => {
                   setSignPassword("");
                   const me = await api<{ featureAccess?: FeatureAccess }>("/api/me");
                   if (me.featureAccess) setFeatureAccess(me.featureAccess);
                   if (shareToken) await loadGroup();
                   else await openCommunity();
+                  setShowWelcome(false);
                 })
                 .catch((err) => setError(err.message))
             }
@@ -2219,6 +2414,13 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
         </button>
         <p className="hint">Everyone who joins through the normal share link is a Cinema Savant member. Confirm to continue. ROT Community is free.</p>
       </div>
+      {!profile ? (
+        <label className="label">
+          Optional password
+          <input type="password" value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="At least 8 characters, optional" />
+        </label>
+      ) : null}
+      <p className="hint">A password lets you sign back in later if this browser is cleared. ROT Community stays free.</p>
       <AvatarPicker
         preview={{ display_name: name || "You", first_name: name, avatar_emoji: emoji || null, avatar_color: color, avatar_photo: photoPreview || null }}
         emoji={emoji}
@@ -2351,8 +2553,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
               <div className="focus-switch" role="tablist" aria-label="Community">
                 {(
                   [
-                    ["going", "Who's going"],
                     ["chat", "Chat"],
+                    ["going", "Who's going"],
                     ["members", "Members"],
                     ["picks", "Picks"],
                     ["ranks", "Ranks"],
@@ -2412,6 +2614,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         setCommunityFocus("chat");
                         setChatMode("dm");
                         setDmWith(viewedMember.id);
+                        setChatThread(true);
                       }}
                     >
                       Message {actualName(viewedMember)}
@@ -2580,40 +2783,57 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                   )}
                 </div>
               ) : communityFocus === "chat" ? (
-                <div className="share-card stack">
-                  <div className="chat-people" role="list">
-                    <button
-                      className={chatMode === "group" ? "on" : ""}
-                      type="button"
-                      onClick={() => {
-                        setChatMode("group");
-                        setDmWith("");
-                      }}
-                    >
-                      {group.group.isDefault ? "ROT Community Main Chat" : group.group.name}
-                      <UnreadBadge count={unread.group} />
-                    </button>
-                    {group.members
-                      .filter((member) => member.id !== profile.id)
-                      .map((member) => (
-                        <button
-                          key={member.id}
-                          className={chatMode === "dm" && dmWith === member.id ? "on" : ""}
-                          type="button"
-                          onClick={() => {
-                            setChatMode("dm");
-                            setDmWith(member.id);
-                          }}
-                        >
-                          <MemberFace member={member} size={32} emblem={group.looks?.[member.id]?.emblem || "ticket"} card={group.looks?.[member.id]?.card} rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem} compact />
-                          <UnreadBadge count={unread.dms[member.id] ?? 0} />
-                        </button>
-                      ))}
-                  </div>
-                  {!featureAccess.messages ? (
+                <div className="chat-shell">
+                  {!chatThread ? (
+                    <div className="chat-list" role="list">
+                      <button
+                        className="chat-row"
+                        type="button"
+                        onClick={() => {
+                          setChatMode("group");
+                          setDmWith("");
+                          setChatThread(true);
+                        }}
+                      >
+                        <span className="chat-row-copy">
+                          <strong>{group.group.isDefault ? "ROT Community Main Chat" : group.group.name}</strong>
+                          <span className="muted">Group chat</span>
+                        </span>
+                        <UnreadBadge count={unread.group} />
+                      </button>
+                      {group.members
+                        .filter((member) => member.id !== profile.id)
+                        .map((member) => (
+                          <button
+                            key={member.id}
+                            className="chat-row"
+                            type="button"
+                            onClick={() => {
+                              setChatMode("dm");
+                              setDmWith(member.id);
+                              setChatThread(true);
+                            }}
+                          >
+                            <MemberFace member={member} size={40} emblem={group.looks?.[member.id]?.emblem || "ticket"} card={group.looks?.[member.id]?.card} rankEmblem={prestigeFor(group.stats?.[member.id]?.seen ?? 0).emblem} compact />
+                            <span className="chat-row-copy">
+                              <strong>{actualName(member)}</strong>
+                              <span className="muted">Direct message</span>
+                            </span>
+                            <UnreadBadge count={unread.dms[member.id] ?? 0} />
+                          </button>
+                        ))}
+                    </div>
+                  ) : !featureAccess.messages ? (
                     passwordCard
                   ) : (
-                    <>
+                    <div className="chat-thread">
+                      <button
+                        className="ghost back-movies"
+                        type="button"
+                        onClick={() => stepBack({ ...currentView(), thread: false, chat: "group", withId: "" })}
+                      >
+                        Conversations
+                      </button>
                       <h3 className="chat-heading">
                         {chatMode === "dm"
                           ? actualName(group.members.find((member) => member.id === dmWith) ?? { display_name: "Direct message" })
@@ -2624,7 +2844,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                       {chatError ? <p className="error">{chatError}</p> : null}
                       <div className="messages">
                         {messages.map((message) => (
-                          <div className="message" key={message.id}>
+                          <div className={`message ${message.sender_id === profile.id ? "mine" : ""}`} key={message.id}>
                             <button className="message-who" type="button" onClick={() => openMember(message.sender_id)}>
                               <MemberFace member={message} size={32} frame={group.looks?.[message.sender_id]?.frame} background={group.looks?.[message.sender_id]?.background} emblem={group.looks?.[message.sender_id]?.emblem || "ticket"} card={group.looks?.[message.sender_id]?.card} rankEmblem={prestigeFor(group.stats?.[message.sender_id]?.seen ?? 0).emblem} />
                             </button>
@@ -2641,7 +2861,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           </button>
                         </div>
                       ) : null}
-                    </>
+                    </div>
                   )}
                 </div>
               ) : communityFocus === "picks" ? (
@@ -2799,8 +3019,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                   {myPlans.length === 0 && myMovieInterests.length === 0 ? (
                     <p className="hint">No movies marked yet. Open a movie and mark Going or Interested.</p>
                   ) : null}
+                  <Fold title={`Going · ${goingPlans.length}`} open>
                   <section className="plan-group">
-                    <h3>Going</h3>
                     {goingPlans.length === 0 ? <p className="hint">No showings marked Going yet.</p> : null}
                     {goingPlans.map((row) => (
                       <div className="plan-row" key={row.showing_id}>
@@ -2840,8 +3060,9 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                       </div>
                     ))}
                   </section>
+                  </Fold>
+                  <Fold title={`Interested · ${interestedPlans.length + myMovieInterests.length}`}>
                   <section className="plan-group">
-                    <h3>Interested</h3>
                     {interestedPlans.length === 0 && myMovieInterests.length === 0 ? <p className="hint">No movies marked Interested yet.</p> : null}
                     {interestedPlans.map((row) => (
                       <div className="plan-row" key={row.showing_id}>
@@ -2892,7 +3113,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                       </button>
                     ))}
                   </section>
-                  <h3>Seen · {mySeen.length}</h3>
+                  </Fold>
+                  <Fold title={`Seen · ${mySeen.length}`}>
                   {mySeen.length === 0 ? <p className="hint">None yet.</p> : null}
                   {[...new Set(mySeen.map((row) => row.seen_year).filter(Boolean))].sort((a, b) => Number(b) - Number(a)).map((year) => (
                     <div key={String(year)}>
@@ -2917,6 +3139,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         : null}
                     </div>
                   ))}
+                  </Fold>
                 </>
               )}
             </div>
@@ -3036,8 +3259,8 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     </button>
                     <RankCard member={profile} stats={group?.stats?.[profile.id]} look={group?.looks?.[profile.id]} />
                     {featureAccess.seen && group?.shop?.progress ? (
+                      <Fold title="Titles, emblems, and cards">
                       <div className="share-card stack">
-                        <h3>Titles and emblems</h3>
                         <p className="hint">Watch movies to unlock rarer titles, emblems, and designs. Everything stays free.</p>
                         <EmblemPicker
                           username={actualName(profile)}
@@ -3097,8 +3320,29 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                           );
                         })}
                       </div>
+                      </Fold>
                     ) : null}
+                    <Fold title={`Seen movies · ${mySeen.length}`}>
+                      {mySeen.length === 0 ? <p className="hint">None yet. Open a movie and mark it seen.</p> : null}
+                      {mySeen.map((row) => (
+                        <button
+                          className="plan-row"
+                          type="button"
+                          key={row.movie_slug}
+                          onClick={() => {
+                            setTab("movies");
+                            setSelectedSlug(row.movie_slug);
+                            setSelectedShowing("");
+                          }}
+                        >
+                          <strong>{displayTitle(row.title || movies.find((movie) => movie.slug === row.movie_slug)?.title || row.movie_slug)}</strong>
+                          <span className="muted">{row.seen_year ?? ""}</span>
+                        </button>
+                      ))}
+                    </Fold>
+                    <Fold title="Connected accounts">
                     <ConnectedAccounts onChange={setConnections} googleLocked={!featureAccess.googleCalendar} />
+                    </Fold>
                     {ownerClaimConfigured && !isOwner ? (
                       <div className="stack">
                         <strong>Owner setup</strong>
@@ -3124,6 +3368,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                       <p className="hint">Ticket requests stay on the special invite page.</p>
                     ) : null}
                   </div>
+                  <Fold title="Invite and login">
                   <div className="share-card">
                     <p className="eyebrow">Invite</p>
                     <h3>Send friends this site link</h3>
@@ -3134,9 +3379,10 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                     </button>
                   </div>
                   {passwordCard}
+                  </Fold>
                   {featureAccess.seen && group?.shop ? (
+                    <Fold title={`Unlocks · ${group.shop.points} pts`}>
                     <div className="share-card stack">
-                      <h3>Unlocks · {group.shop.points} pts</h3>
                       <p className="hint">Free unlocks earned by watching movies. Nothing here costs money.</p>
                       {(group.shop.items ?? SHOP_ITEMS).map((item) => {
                         const owned = group.shop?.owned.includes(item.id);
@@ -3173,6 +3419,7 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
                         <p className="hint">Custom unlocks at 100 movies</p>
                       )}
                     </div>
+                    </Fold>
                   ) : null}
                 </>
               )}
@@ -3186,28 +3433,62 @@ export function CommunityApp({ shareToken }: { shareToken?: string }) {
           <div className="welcome stack welcome-first">
             <img src={assetUrl("/rot-community-cover.jpg")} alt="" />
             <h2>ROT Community</h2>
-            <p className="hint">Movies and who's going.</p>
+            <p className="hint">Sign in to an existing profile, join, or browse movies.</p>
+            <label className="label">
+              First name
+              <input value={signFirst} onChange={(e) => setSignFirst(e.target.value)} placeholder="First name" />
+            </label>
+            <label className="label">
+              Nickname, optional
+              <input value={signNick} onChange={(e) => setSignNick(e.target.value)} placeholder="Nickname" />
+            </label>
+            <label className="label">
+              Password
+              <input type="password" value={signPassword} onChange={(e) => setSignPassword(e.target.value)} placeholder="Password" />
+            </label>
             <button
               className="primary"
               type="button"
-              onClick={() => {
-                try { localStorage.setItem("rot_entered", "1"); } catch { /* ignore */ }
-                setShowWelcome(false);
-              }}
+              onClick={() =>
+                void api<{ profile: Profile }>("/api/profile/signin", {
+                  method: "POST",
+                  body: JSON.stringify({ firstName: signFirst, nickname: signNick, password: signPassword }),
+                })
+                  .then(async () => {
+                    setSignPassword("");
+                    const me = await api<{ featureAccess?: FeatureAccess }>("/api/me");
+                    if (me.featureAccess) setFeatureAccess(me.featureAccess);
+                    if (shareToken) await loadGroup();
+                    else await openCommunity();
+                    setShowWelcome(false);
+                  })
+                  .catch((err) => setError(err.message))
+              }
             >
-              Browse movies
+              Sign in
             </button>
             <button
               className="ghost"
               type="button"
               onClick={() => {
-                try { localStorage.setItem("rot_entered", "1"); } catch { /* ignore */ }
+                try { sessionStorage.setItem("rot_launch_dismissed", "1"); } catch { /* ignore */ }
                 setShowWelcome(false);
                 setShowJoin(true);
               }}
             >
               Join
             </button>
+            <button
+              className="ghost"
+              type="button"
+              onClick={() => {
+                try { sessionStorage.setItem("rot_launch_dismissed", "1"); } catch { /* ignore */ }
+                setShowWelcome(false);
+              }}
+            >
+              Browse movies
+            </button>
+            {error ? <p className="error">{error}</p> : null}
           </div>
         </div>
       ) : null}

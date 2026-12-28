@@ -8,6 +8,7 @@ test("dashboard view round-trips through the query string", () => {
     tab: "community",
     chat: "dm",
     withId: "p_123",
+    thread: true,
     member: "p_123",
     focus: "chat",
   };
@@ -58,14 +59,19 @@ test("community focus replaces history and a member profile pushes", () => {
   assert.equal(historyAction({ ...profile, dialog: "leave" }, profile), "replace");
 });
 
-test("community who's going and members restore from a direct link", () => {
-  const going = readView("?tab=community");
-  assert.equal(going.tab, "community");
-  assert.equal(going.focus, "going");
-  assert.equal(viewSearch(going, "").includes("focus="), false);
-  const chat = readView("?tab=community&focus=chat");
+test("community chat and members restore from a direct link", () => {
+  const chat = readView("?tab=community");
+  assert.equal(chat.tab, "community");
   assert.equal(chat.focus, "chat");
-  assert.match(viewSearch(chat, ""), /focus=chat/);
+  assert.equal(chat.thread, false);
+  assert.equal(viewSearch(chat, "").includes("focus="), false);
+  const groupThread = readView("?tab=community&chat=group");
+  assert.equal(groupThread.thread, true);
+  assert.equal(groupThread.chat, "group");
+  assert.match(viewSearch(groupThread, ""), /chat=group/);
+  const going = readView("?tab=community&focus=going");
+  assert.equal(going.focus, "going");
+  assert.match(viewSearch(going, ""), /focus=going/);
   const members = readView("?tab=community&focus=members");
   assert.equal(members.focus, "members");
   const picks = readView("?tab=community&focus=picks");

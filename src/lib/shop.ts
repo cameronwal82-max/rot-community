@@ -4,6 +4,7 @@ import { sql } from "./db";
 import { generatedShopItems, listMovieUnlocks, syncMovieExtras } from "./movieExtras";
 import { prestigeFor } from "./ranks";
 import { designProgressItems, rewardMonth } from "./designCatalog";
+import { chicagoDateOf } from "./time";
 import { movieProgressItems, progressItem, progressUnlocked, PROGRESS_ITEMS, type ProgressItem } from "./progression";
 import { CUSTOM_ICONS, itemUnlocked, SHOP_ITEMS, shopItem, type ShopItem, type ShopSlot } from "./shopCatalog";
 
@@ -51,8 +52,8 @@ export async function monthCounts(profileId: string): Promise<Record<string, num
   const credits = await creditRows(profileId);
   const months: Record<string, number> = { "2026-12": 0, "2027-01": 0 };
   if (!credits.length) return months;
-  const dated = await sql<{ movie_slug: string; show_date: string | null; reversed_at: string | null }>(
-    `select c.movie_key as movie_slug, s.show_date, c.reversed_at
+  const dated = await sql<{ movie_slug: string; show_date: string | null; reversed_at: string | null; created_at: string | null }>(
+    `select c.movie_key as movie_slug, s.show_date, c.reversed_at, c.created_at::text as created_at
      from activity_credits c
      left join showings s on s.id = c.showing_id
      where c.profile_id = $1 and c.kind = 'seen'`,
@@ -76,7 +77,8 @@ export async function monthCounts(profileId: string): Promise<Record<string, num
   for (const credit of credits) {
     const activity = byMovie.get(credit.movie_slug);
     if (activity?.reversed_at) continue;
-    const month = rewardMonth(activity?.show_date, movieMonths.get(credit.movie_slug) ?? []);
+    const seenDate = activity?.show_date || chicagoDateOf(activity?.created_at) || null;
+    const month = rewardMonth(seenDate, movieMonths.get(credit.movie_slug) ?? []);
     if (!month || counted.has(`${month}:${credit.movie_slug}`)) continue;
     if (month !== "2026-12" && month !== "2027-01") continue;
     counted.add(`${month}:${credit.movie_slug}`);

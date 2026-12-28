@@ -11,6 +11,9 @@ const BOOLEAN_COLUMNS = new Set([
   "ticket_guest",
   "grandfathered",
   "couples_pass",
+  "solved",
+  "revealed",
+  "awarded",
 ]);
 
 export type SqliteDb = {

@@ -17,6 +17,7 @@ export const POINT = {
   award: 3,
   recommend: 2,
   together: 12,
+  quote: 3,
 } as const;
 
 export const TOGETHER_CAP = 3;
@@ -30,6 +31,7 @@ export type ActivityStats = {
   awards: number;
   recommends: number;
   together: number;
+  quotes: number;
   points: number;
 };
 
@@ -100,7 +102,7 @@ export async function activityStats(profileId: string): Promise<ActivityStats> {
      group by kind`,
     [profileId],
   );
-  const stats: ActivityStats = { seen: 0, reviews: 0, awards: 0, recommends: 0, together: 0, points: 0 };
+  const stats: ActivityStats = { seen: 0, reviews: 0, awards: 0, recommends: 0, together: 0, quotes: 0, points: 0 };
   for (const row of rows) {
     const count = Number(row.n);
     const points = Number(row.points);
@@ -109,6 +111,7 @@ export async function activityStats(profileId: string): Promise<ActivityStats> {
     if (row.kind === "award") stats.awards = count;
     if (row.kind === "recommend") stats.recommends = count;
     if (row.kind === "together") stats.together = count;
+    if (row.kind === "quote") stats.quotes = count;
     stats.points += points || count * (POINT[row.kind] ?? 0);
   }
   return stats;
@@ -219,7 +222,10 @@ export async function creditMovieSeen(
     return { ...empty, reason: "already-credited" };
   }
   const showing = await qualifyingShowing(profileId, groupId, movieSlug);
-  if (!showing) return { ...empty, reason: "not-eligible" };
+  if (!showing) {
+    const credited = await creditActivity(profileId, "seen", movieSlug);
+    return { ...empty, credited, reason: credited ? "awarded" : "already-credited" };
+  }
   if (await overlapsRewarded(profileId, showing)) {
     return { ...empty, showingId: showing.id, reason: "overlap" };
   }
@@ -494,10 +500,36 @@ export async function creditTogether(_groupId: string, _showingId: string) {
   // Group bonus waits for the showing to end and mutual confirmation.
 }
 
+export async function creditMissingSeen(profileId: string, groupId: string) {
+  const rows = await sql<{ movie_slug: string; created_at: string | null }>(
+    `select movie_slug, created_at::text as created_at from watched where group_id = $1 and profile_id = $2`,
+    [groupId, profileId],
+  );
+  const { creditSeen } = await import("./shop");
+  for (const row of rows) {
+    const existing = await sql<{ reversed_at: string | null }>(
+      "select reversed_at from activity_credits where profile_id = $1 and kind = 'seen' and movie_key = $2",
+      [profileId, row.movie_slug],
+    );
+    if (!existing[0]) {
+      const credited = await creditActivity(profileId, "seen", row.movie_slug);
+      if (credited && row.created_at) {
+        await sql(
+          `update activity_credits set created_at = $3
+           where profile_id = $1 and kind = 'seen' and movie_key = $2 and showing_id is null`,
+          [profileId, row.movie_slug, row.created_at],
+        );
+      }
+    }
+    if (!existing[0] || !existing[0].reversed_at) await creditSeen(profileId, row.movie_slug);
+  }
+}
+
 export async function deleteActivity(profileId: string) {
   await sql("delete from movie_reviews where profile_id = $1", [profileId]);
   await sql("delete from together_confirms where profile_id = $1 or companion_id = $1", [profileId]);
   await sql("delete from extra_movie_requests where profile_id = $1", [profileId]);
   await sql("delete from daily_reward_claims where profile_id = $1", [profileId]);
+  await sql("delete from quote_daily where profile_id = $1", [profileId]).catch(() => undefined);
   await sql("delete from activity_credits where profile_id = $1", [profileId]);
 }

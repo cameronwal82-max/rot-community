@@ -10,6 +10,7 @@ export type AppView = {
   member: string;
   chat: ChatMode;
   withId: string;
+  thread: boolean;
   focus: CommunityFocus;
   dialog: Dialog;
   month: string;
@@ -30,6 +31,7 @@ export function defaultView(): AppView {
     member: "",
     chat: "group",
     withId: "",
+    thread: false,
     focus: "chat",
     dialog: "",
     month: "",
@@ -41,7 +43,9 @@ export function readView(search: string): AppView {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const tab = params.get("tab") ?? "movies";
   const dialog = params.get("dialog") ?? "";
-  const chat = params.get("chat") === "dm" ? "dm" : "group";
+  const chatParam = params.get("chat") ?? "";
+  const chat = chatParam === "dm" ? "dm" : "group";
+  const thread = chatParam === "dm" || chatParam === "group";
   const focus = params.get("focus") ?? "";
   const communityTab = TABS.has(tab as Tab) && tab === "community";
   const month = params.get("month") ?? "";
@@ -53,7 +57,8 @@ export function readView(search: string): AppView {
     member: params.get("member") ?? "",
     chat,
     withId: chat === "dm" ? (params.get("with") ?? "") : "",
-    focus: communityTab ? (FOCUSES.has(focus as CommunityFocus) ? (focus as CommunityFocus) : "going") : "chat",
+    thread: communityTab ? thread : false,
+    focus: communityTab ? (FOCUSES.has(focus as CommunityFocus) ? (focus as CommunityFocus) : "chat") : "chat",
     dialog: DIALOGS.has(dialog as Dialog) ? (dialog as Dialog) : "",
     month: MONTH.test(month) ? month : "",
     week: WEEK.test(week) ? week : "",
@@ -70,9 +75,9 @@ export function viewSearch(view: AppView, currentSearch: string): string {
   set("movie", view.movie);
   set("showing", view.movie ? view.showing : "");
   set("member", view.member);
-  set("chat", view.tab === "community" && view.focus === "chat" && view.chat === "dm" ? "dm" : "");
-  set("with", view.tab === "community" && view.focus === "chat" && view.chat === "dm" ? view.withId : "");
-  set("focus", view.tab === "community" && view.focus !== "going" ? view.focus : "");
+  set("chat", view.tab === "community" && view.focus === "chat" && view.thread ? view.chat : "");
+  set("with", view.tab === "community" && view.focus === "chat" && view.thread && view.chat === "dm" ? view.withId : "");
+  set("focus", view.tab === "community" && view.focus !== "chat" ? view.focus : "");
   set("going", "");
   set("dialog", view.dialog);
   set("month", view.tab === "movies" ? view.month : "");
@@ -89,6 +94,8 @@ export function historyAction(previous: AppView | null, view: AppView): "push" |
   if (!previous) return "push";
   if (previous.dialog !== "fact" && view.dialog === "fact") return "push";
   const openingMember = previous.member === "" && view.member !== "";
+  const openingThread = previous.thread === false && view.thread === true && previous.tab === "community" && view.tab === "community";
+  if (openingThread) return "push";
   const communityBrowse =
     previous.tab === "community" &&
     view.tab === "community" &&
@@ -129,6 +136,7 @@ export function sameView(a: AppView, b: AppView): boolean {
     a.member === b.member &&
     a.chat === b.chat &&
     a.withId === b.withId &&
+    a.thread === b.thread &&
     a.focus === b.focus &&
     a.dialog === b.dialog &&
     a.month === b.month &&

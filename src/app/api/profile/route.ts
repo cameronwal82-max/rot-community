@@ -5,7 +5,7 @@ import { sql } from "@/lib/db";
 import { assertSameOrigin, bad, clientKey, isPagesOrigin, json, rateLimit } from "@/lib/http";
 import { hashToken, newId, newToken } from "@/lib/ids";
 import { formatMemberName } from "@/lib/format";
-import { loginKey } from "@/lib/password";
+import { cleanPassword, hashPassword, loginKey } from "@/lib/password";
 import { cleanBio, cleanName } from "@/lib/safe";
 import { shopState } from "@/lib/shop";
 import { cleanTagStyle, styleUnlocked } from "@/lib/tagStyles";
@@ -117,11 +117,28 @@ export async function POST(request: Request) {
   const id = newId("p_");
   const token = newToken();
   const restore = newToken(18);
+  const password = body?.password == null || body.password === "" ? null : cleanPassword(body.password);
+  if (body?.password && !password) return bad("Use a password with at least 8 characters");
+  if (password) {
+    const key = loginKey(firstName, nickname);
+    const taken = await sql<{ id: string }>(
+      "select id from profiles where login_key = $1 and password_hash is not null",
+      [key],
+    );
+    if (taken[0]) return bad("That name already has a password. Add or change the nickname.");
+  }
   await sql(
     `insert into profiles (id, display_name, first_name, nickname, tag_style, avatar_emoji, avatar_color, bio, favorite_genre, cinema_savant, ticket_guest, couples_pass, token_hash, restore_hash)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
     [id, name, firstName, nickname, tagStyle, emoji, color, bio, genre, nextSavant, invited, couplesPass === true, hashToken(token), hashToken(restore)],
   );
+  if (password) {
+    await sql("update profiles set password_hash = $1, login_key = $2, updated_at = now() where id = $3", [
+      await hashPassword(password),
+      loginKey(firstName, nickname),
+      id,
+    ]);
+  }
   await addProfileToDefaultGroup(id);
   const response = json(
     pagesSessionPayload(
@@ -140,6 +157,7 @@ export async function POST(request: Request) {
           cinema_savant: nextSavant,
           ticket_guest: invited,
           couples_pass: couplesPass === true,
+          has_password: Boolean(password),
         },
         restoreCode: restore,
       },

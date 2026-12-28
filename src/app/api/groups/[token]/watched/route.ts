@@ -70,6 +70,10 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     movieSlug,
   ]);
   await reverseMovieActivity(profile.id, movieSlug);
+  const stillSeen = await sql("select 1 from watched where profile_id = $1 and movie_slug = $2", [profile.id, movieSlug]);
+  if (!stillSeen.length) {
+    await sql("delete from seen_credits where profile_id = $1 and movie_slug = $2", [profile.id, movieSlug]);
+  }
   const state = await groupState(group, profile);
   return json({
     ...state,

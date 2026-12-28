@@ -58,6 +58,12 @@ export function chicagoYear(now = new Date()): number {
   return Number(chicagoToday(now).slice(0, 4));
 }
 
+export function chicagoDateOf(value: ClockValue): string | null {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return value.trim();
+  const local = toChicagoLocal(value);
+  return local ? local.slice(0, 10) : null;
+}
+
 export function chicagoNowLocal(now = new Date()): string {
   return chicagoClock(now);
 }

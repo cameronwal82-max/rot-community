@@ -3,7 +3,7 @@ import { sql } from "./db";
 import { featureAccess } from "./features";
 import { safeShareToken } from "./safe";
 import type { Profile } from "./session";
-import { memberStats, togetherOptions } from "./activity";
+import { creditMissingSeen, memberStats, togetherOptions } from "./activity";
 import { memberLooks, shopState } from "./shop";
 import { chicagoMonth } from "./time";
 
@@ -97,6 +97,7 @@ export async function groupState(group: GroupRow, profile: Profile) {
   const access = await featureAccess(profile);
   const defaultGroup = await sql<{ value: string }>("select value from app_meta where key = $1", ["default_group_id"]);
   const awards = access.recommendations ? await listMonthlyAwards(group.id) : [];
+  if (access.seen) await creditMissingSeen(profile.id, group.id).catch(() => undefined);
   const looks = access.seen ? await memberLooks(members.map((member) => member.id)) : {};
   const shop = access.seen ? await shopState(profile.id) : null;
   const stats = access.seen ? await memberStats(members.map((member) => member.id)) : {};

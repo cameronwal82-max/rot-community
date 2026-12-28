@@ -1331,6 +1331,68 @@ button.attendee-face { font: inherit; cursor: pointer; }
 }
 .tag-picks button.on { border-color: var(--gold); color: var(--gold-soft); }
 .welcome-first img { width: 100%; border-radius: 12px; }
+.fold {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  margin: 0.55rem 0;
+}
+.fold > summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold-body { padding: 0 0.75rem 0.8rem; display: grid; gap: 0.55rem; }
+.quote-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 0.75rem 0.85rem;
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.55rem 0 0.8rem;
+}
+.quote-card blockquote {
+  margin: 0;
+  color: #fff8ea;
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+.quote-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.quote-choices button { width: 100%; min-height: 44px; text-align: center; }
+.quote-reveal { margin: 0; color: var(--gold-soft); font-weight: 700; }
+.chat-shell { display: grid; gap: 0.55rem; }
+.chat-list { display: grid; gap: 0.4rem; }
+.chat-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.chat-row-copy { display: grid; gap: 0.1rem; flex: 1; min-width: 0; }
+.chat-thread { display: grid; gap: 0.55rem; }
+.messages { max-height: min(58vh, 520px); overflow: auto; padding-bottom: 0.4rem; }
+.message.mine { border-color: rgba(198, 163, 106, 0.45); background: rgba(122, 32, 44, 0.28); }
+.composer {
+  position: sticky;
+  bottom: 0.4rem;
+  background: rgba(22, 14, 13, 0.96);
+  padding: 0.35rem 0 0.15rem;
+}
 .focus-switch { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .focus-switch button { font-size: 0.72rem; padding: 0.35rem 0.15rem; }
 .review-box { margin: 0.6rem 0 0.8rem; }
